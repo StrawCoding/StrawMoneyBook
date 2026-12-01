@@ -1,8 +1,9 @@
 # Pending Release Notes
 
-- Google Drive／JSON 備份還原：匯入 schema 合約補齊 migration 051 的 `reimbursement_items.amount_manual_override`（缺欄位仍允許舊備份使用 DB default `0`，值限 `0/1`），避免合法備份在清除前被誤判為未知欄位。
-
 ---
+
+## v1.7.2
+- Google Drive／JSON 備份還原：匯入 schema 合約補齊 migration 051 的 `reimbursement_items.amount_manual_override`（缺欄位仍允許舊備份使用 DB default `0`，值限 `0/1`），避免合法備份在清除前被誤判為未知欄位。
 
 ## v1.7.1
 - Android Play AAB 建置注入並驗證 Google Web Client ID，避免登入時顯示缺少 `VITE_GOOGLE_WEB_CLIENT_ID`。
