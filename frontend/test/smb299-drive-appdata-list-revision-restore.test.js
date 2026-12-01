@@ -1024,6 +1024,44 @@ test('smb299: sql.js proves CHECK gate + wipe-before-recovery yields wipe-前 DB
   db.close()
 })
 
+test('Drive restore accepts migration 051 reimbursement amount override backups and rejects invalid values', async () => {
+  const { assertBackupJsonStructureImportable } = await import('../src/core/services/backup-json-import-gate.service.js')
+  const payload = buildAllLedgersPayload({
+    ledgerName: '個人',
+    transactions: [buildValidTransaction({ id: 't_reimbursement', occurred_at: '2026-02-01T00:00:00.000Z' })],
+  })
+  payload.ledgers[0].tables.reimbursements = [{
+    id: 'r1',
+    title: '請款',
+    status: 'draft',
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+  }]
+  payload.ledgers[0].tables.reimbursement_items = [{
+    id: 'ri1',
+    reimbursement_id: 'r1',
+    source_type: 'manual',
+    amount_minor: 12000,
+    occurred_at: '2026-01-01T00:00:00.000Z',
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+    amount_manual_override: 1,
+  }]
+
+  assert.equal(assertBackupJsonStructureImportable(JSON.stringify(payload)).mode, 'all_ledgers')
+
+  const legacyPayload = structuredClone(payload)
+  delete legacyPayload.ledgers[0].tables.reimbursement_items[0].amount_manual_override
+  assert.equal(assertBackupJsonStructureImportable(JSON.stringify(legacyPayload)).mode, 'all_ledgers')
+
+  const invalidPayload = structuredClone(payload)
+  invalidPayload.ledgers[0].tables.reimbursement_items[0].amount_manual_override = 2
+  assert.throws(
+    () => assertBackupJsonStructureImportable(JSON.stringify(invalidPayload)),
+    /amount_manual_override.*不符合約束/,
+  )
+})
+
 test('smb299: Drive restore gate shares formal importer structure + row INSERT checks', () => {
   const restoreSource = readFileSync(
     resolve(import.meta.dirname, '../src/core/services/drive-appdata-restore.service.js'),

@@ -201,7 +201,7 @@ export const BACKUP_IMPORT_TABLE_SCHEMA = Object.freeze({
     columns: cols(
       'ledger_id', 'id', 'reimbursement_id', 'source_type', 'transaction_id',
       'category_id', 'account_id', 'description', 'amount_minor', 'settled_minor', 'occurred_at',
-      'attachment_uri', 'created_at', 'updated_at', 'entry_type',
+      'attachment_uri', 'created_at', 'updated_at', 'entry_type', 'amount_manual_override',
     ),
     required: Object.freeze([
       'id', 'reimbursement_id', 'source_type', 'amount_minor', 'occurred_at',
@@ -210,6 +210,7 @@ export const BACKUP_IMPORT_TABLE_SCHEMA = Object.freeze({
     enums: enums({
       source_type: ['transaction', 'manual', 'advance'],
       entry_type: ['expense', 'income'],
+      amount_manual_override: [0, 1],
     }),
   },
   reimbursement_payments: {
