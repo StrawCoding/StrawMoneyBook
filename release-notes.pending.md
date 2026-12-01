@@ -1,8 +1,9 @@
 # Pending Release Notes
 
-- Android Play AAB 建置注入並驗證 Google Web Client ID，避免登入時顯示缺少 `VITE_GOOGLE_WEB_CLIENT_ID`。
-
 ---
+
+## v1.7.1
+- Android Play AAB 建置注入並驗證 Google Web Client ID，避免登入時顯示缺少 `VITE_GOOGLE_WEB_CLIENT_ID`。
 
 ## v1.6.47
 - 請款單列表：補上 `isClaimCollecting` 匯入，修正建立請款後列表渲染崩潰導致整頁空白。
