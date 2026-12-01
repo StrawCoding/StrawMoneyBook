@@ -1,5 +1,7 @@
 # Pending Release Notes
 
+- Android Play AAB 建置注入並驗證 Google Web Client ID，避免登入時顯示缺少 `VITE_GOOGLE_WEB_CLIENT_ID`。
+
 ---
 
 ## v1.6.47

@@ -30,6 +30,8 @@
 - `VITE_GOOGLE_OAUTH_API_ORIGIN`：Google OAuth API 的 origin（production 時影響走哪個網域）
 - `VITE_WEB_HASH_ROUTER`：Hosted GitHub Pages 巢狀 SPA hash router
 
+Android Play AAB 由 GitHub Actions 建置時，必須在 repository 的 **Settings → Secrets and variables → Actions → Variables** 設定 `VITE_GOOGLE_WEB_CLIENT_ID`。它是公開的 OAuth Web client ID，不是 client secret。內測與正式 release workflow 都會將此變數傳給 Vite，並在建置前檢查；未設定或格式不符會停止發版，避免產生無法使用 Google 登入的 AAB。本機 build 則在 `frontend/.env` 或對應 mode 的 local env 檔設定。
+
 ## 後端（非 VITE_*）重點
 1. Node server port / database file
 2. Auth 與 rate limiting

@@ -18,6 +18,8 @@ cd frontend && npm run prepare:android:release
 
 ## AAB
 
+Google 登入的 Web client ID 是 Vite **build-time** 設定，不會由 App 執行時的 server env 注入。Play release workflows 讀 repository Actions variable `VITE_GOOGLE_WEB_CLIENT_ID`，並在 `npm run build:web` 前驗證；未設定時 workflow 會 fail-fast。詳細位置見 [Environment-Variables](Environment-Variables)。
+
 ```bash
 npm run aab:build --prefix frontend
 # gradlew :app:bundleRelease :wear:bundleRelease

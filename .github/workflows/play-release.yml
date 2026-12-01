@@ -21,6 +21,7 @@ jobs:
       RUBY_VERSION: "3.3"
       AAB_PATH: app/build/outputs/bundle/release/app-release.aab
       ANDROID_PACKAGE_NAME: ${{ secrets.ANDROID_PACKAGE_NAME }}
+      VITE_GOOGLE_WEB_CLIENT_ID: ${{ vars.VITE_GOOGLE_WEB_CLIENT_ID || '' }}
       # Track pair comes from frontend/android/play-testing-channel.json (internal|closed).
       # Optional overrides: PLAY_TESTING_CHANNEL, PLAY_CLOSED_TESTING_TRACK, PLAY_WEAR_CLOSED_TESTING_TRACK.
       PLAY_TESTING_CHANNEL: ${{ vars.PLAY_TESTING_CHANNEL || '' }}
@@ -63,6 +64,17 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+
+      - name: Validate Google Web Client ID
+        run: |
+          if [ -z "$VITE_GOOGLE_WEB_CLIENT_ID" ]; then
+            echo "::error::Set the repository Actions variable VITE_GOOGLE_WEB_CLIENT_ID before building the Play release."
+            exit 1
+          fi
+          if [[ ! "$VITE_GOOGLE_WEB_CLIENT_ID" =~ ^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$ ]]; then
+            echo "::error::VITE_GOOGLE_WEB_CLIENT_ID must match the Google OAuth Web client ID format."
+            exit 1
+          fi
 
       - name: Build web assets
         working-directory: frontend
