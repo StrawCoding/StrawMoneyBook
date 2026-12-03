@@ -74,8 +74,8 @@ export function assertHostedWebDist(distRoot) {
   if (!indexHtml.includes(HOSTED_WEB_API_BASE.replace('https://', ''))) {
     throw new Error(`hosted web dist CSP/connect-src must allow ${HOSTED_WEB_API_BASE}`)
   }
-  if (!indexHtml.includes('accounts.google.com')) {
-    throw new Error('hosted web dist CSP must allow Google Identity script/frame origins')
+  if (!indexHtml.includes('accounts.google.com') || !indexHtml.includes('openidconnect.googleapis.com')) {
+    throw new Error('hosted web CSP must allow Google Identity and OpenID userinfo origins')
   }
   return indexPath
 }

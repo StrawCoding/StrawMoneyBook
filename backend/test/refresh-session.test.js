@@ -131,12 +131,16 @@ test('refresh token rotation rejects reuse of an already-rotated token after gra
 })
 
 test('Google nonce can only be consumed once', async () => {
+  const startedAt = Date.now()
   const nonceRecord = await createAuthNonce({
     provider: 'google',
     purpose: 'login',
     ipAddress: '127.0.0.1',
     userAgent: 'node:test',
+    ttlMs: 30_000,
   })
+  const expiresAtMs = Date.parse(nonceRecord.expires_at)
+  assert.ok(expiresAtMs >= startedAt + 29_000 && expiresAtMs <= startedAt + 31_000)
 
   const consumed = await consumeAuthNonce({
     provider: 'google',
@@ -155,6 +159,20 @@ test('Google nonce can only be consumed once', async () => {
     }),
     (error) => error?.code === 'google_nonce_replayed',
   )
+})
+
+test('concurrent Google nonce consumption allows exactly one callback', async () => {
+  const nonceRecord = await createAuthNonce({
+    provider: 'google_web_oauth',
+    purpose: 'redirect',
+    ttlMs: 30_000,
+  })
+  const attempts = await Promise.allSettled([
+    consumeAuthNonce({ provider: 'google_web_oauth', purpose: 'redirect', nonce: nonceRecord.nonce }),
+    consumeAuthNonce({ provider: 'google_web_oauth', purpose: 'redirect', nonce: nonceRecord.nonce }),
+  ])
+  assert.equal(attempts.filter((attempt) => attempt.status === 'fulfilled').length, 1)
+  assert.equal(attempts.filter((attempt) => attempt.status === 'rejected').length, 1)
 })
 
 test('updating store data preserves linked Google provider and refresh session state', async () => {

@@ -118,6 +118,12 @@ function wantsCredentialedCors(req) {
     ?? '',
   ).trim().toLowerCase()
   if (header === 'cookie') return true
+  const webOAuthHeader = String(
+    req?.headers?.['x-requested-with']
+    ?? req?.headers?.['X-Requested-With']
+    ?? '',
+  ).trim().toLowerCase()
+  if (webOAuthHeader === 'xmlhttprequest') return true
 
   const nativeClient = String(
     req?.headers?.['x-straw-native-client']
@@ -149,6 +155,7 @@ function wantsCredentialedCors(req) {
     .map((name) => name.trim())
   return normalizedHeaders.includes('x-straw-auth-storage')
     || normalizedHeaders.includes('x-straw-native-client')
+    || normalizedHeaders.includes('x-requested-with')
 }
 
 function isCrossSiteApiRequest(req) {
@@ -194,7 +201,7 @@ function setCorsHeaders(res) {
     res.setHeader('Access-Control-Allow-Origin', origin)
     res.setHeader('Access-Control-Allow-Credentials', 'true')
   }
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-CSRF-Token, X-Straw-Client-Key, X-Straw-Auth-Storage, X-Straw-Native-Client')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-CSRF-Token, X-Straw-Client-Key, X-Straw-Auth-Storage, X-Straw-Native-Client, X-Requested-With')
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS')
 }
 

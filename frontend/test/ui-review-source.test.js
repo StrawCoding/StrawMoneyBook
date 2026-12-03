@@ -16,6 +16,10 @@ const homeBudgetSummarySource = readFileSync(
   resolve(import.meta.dirname, '../src/ui/components/home/HomeBudgetSummaryCard.vue'),
   'utf8',
 )
+const homeBudgetSummaryMetricsSource = readFileSync(
+  resolve(import.meta.dirname, '../src/ui/composables/useHomeBudgetSummaryMetrics.js'),
+  'utf8',
+)
 const analysisPageSource = readFileSync(
   resolve(import.meta.dirname, '../src/ui/views/analysis.vue'),
   'utf8',
@@ -88,8 +92,10 @@ test('home transaction feed exposes an actionable empty state', () => {
   assert.match(homeFeedSource, /to="\/transactions\/quick-add"/)
 })
 
-test('home budget summary uses a higher swipe threshold to reduce accidental page changes', () => {
-  assert.match(homeBudgetSummarySource, /const SWIPE_THRESHOLD_PX = 72/)
+test('home budget summary keeps the safer swipe threshold in its extracted composable', () => {
+  assert.match(homeBudgetSummarySource, /@touchstart\.passive="onTouchStart"/)
+  assert.match(homeBudgetSummarySource, /@touchend\.passive="onTouchEnd"/)
+  assert.match(homeBudgetSummaryMetricsSource, /const SWIPE_THRESHOLD_PX = 72/)
 })
 
 test('analysis page keeps pie/bar charts with flat panels (no nested card blocks)', () => {
@@ -147,7 +153,7 @@ test('SMB-178 create buttons use habitat toolbar or panel-head (not legacy page-
   for (const [name, source] of Object.entries(sourceByName)) {
     assert.match(source, /HabitatPageShell/, `${name} uses HabitatPageShell`)
     const hasToolbarPrimary = /<template #toolbar>[\s\S]*?class="btn primary"/.test(source)
-    const hasPanelPrimary = /<article class="card panel(?: summary)?">\s*<header class="row panel-head">[\s\S]*?<button class="btn primary"/.test(source)
+    const hasPanelPrimary = /<header class="row panel-head">(?:(?!<\/header>)[\s\S])*<button class="btn primary"/.test(source)
     assert.ok(hasToolbarPrimary || hasPanelPrimary, `${name} exposes primary create in toolbar or panel-head`)
     assert.doesNotMatch(source, /<header class="row page-head">(?:(?!<\/header>)[\s\S]*)<button class="btn primary"/, `${name} should not put primary action in legacy page header`)
   }

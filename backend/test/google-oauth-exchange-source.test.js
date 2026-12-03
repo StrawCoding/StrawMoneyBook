@@ -54,14 +54,15 @@ test('SMB-224 Restart: backend treats a client_id-shaped GOOGLE_OAUTH_CLIENT_SEC
   )
 })
 
-test('SMB-224 Restart: backend reuses describeMissingOAuthVars for both exchange and refresh', () => {
-  // Both /api/google/oauth/exchange and /api/google/oauth/refresh must
-  // surface the same actionable diagnostic when GOOGLE_OAUTH_CLIENT_SECRET is
-  // misconfigured. Counting call sites prevents either route from drifting
-  // back to the old generic "GOOGLE_OAUTH_CLIENT_SECRET is missing" message.
-  // Strip the function definition before counting call sites so the
-  // assertion stays honest if the helper is renamed or its signature changes.
-  const withoutDefinition = googleOAuthSource.replace(/function describeMissingOAuthVars\(\{[\s\S]*?\n\}/, '')
-  const calls = withoutDefinition.match(/describeMissingOAuthVars\(\{/g) ?? []
-  assert.equal(calls.length, 2, 'exchange and refresh handlers must both call describeMissingOAuthVars')
+test('SMB-224 Restart: exchange and refresh both reuse describeMissingOAuthVars', () => {
+  const functionSource = (name) => {
+    const marker = `async function ${name}(`
+    const start = googleOAuthSource.indexOf(marker)
+    assert.notEqual(start, -1, `${name} must remain defined`)
+    const nextAsyncFunction = googleOAuthSource.indexOf('\nasync function ', start + marker.length)
+    return googleOAuthSource.slice(start, nextAsyncFunction < 0 ? undefined : nextAsyncFunction)
+  }
+
+  assert.match(functionSource('exchangeServerAuthCode'), /describeMissingOAuthVars\(\{/)
+  assert.match(functionSource('refreshAccessToken'), /describeMissingOAuthVars\(\{/)
 })

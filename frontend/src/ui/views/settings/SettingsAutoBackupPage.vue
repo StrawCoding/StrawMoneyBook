@@ -10,9 +10,10 @@
     <article class="card panel" :class="{ working: isWorking }">
       <h3>{{ t('settings_auto_backup.google_panel_title') }}</h3>
       <p class="muted">{{ t('settings_auto_backup.google_panel_desc') }}</p>
+      <p v-if="isWebRuntime" data-testid="google-web-capability-hint" class="muted compact">{{ t('settings_auto_backup.google_web_capability_hint') }}</p>
 
       <div class="row backup-action-row">
-        <button class="btn" :class="{ busy: googleConnecting }" :aria-busy="googleConnecting" :disabled="googleConnecting" @click="connectGoogle">
+        <button class="btn" :class="{ busy: googleConnecting }" :aria-busy="googleConnecting" :disabled="googleConnecting || !googleWebOAuthReady" @click="connectGoogle">
           {{
             googleConnecting
               ? t('settings_auto_backup.google_signing_in')
@@ -285,6 +286,7 @@
 <script setup>
 import HabitatPageShell from '@/ui/components/layout/HabitatPageShell.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Capacitor } from '@capacitor/core'
 import { RouterLink } from 'vue-router'
 import CustomSelect from '@/ui/components/common/CustomSelect.vue'
 import DriveAppDataRestorePanel from '@/ui/components/settings/DriveAppDataRestorePanel.vue'
@@ -307,6 +309,7 @@ import {
   updateWebdavBackupState,
 } from '@/ui/services/webdav-backup.service'
 import { runManualAutoBackupProvider } from '@/ui/services/auto-backup-orchestrator.service'
+import { prepareGoogleWebOAuth } from '@/ui/services/google-web-oauth.service'
 import {
   downloadJsonFile,
   exportAllLedgersJson,
@@ -332,6 +335,7 @@ import { resetDatabase } from '@/core/db/sqlite'
 
 const ledgerStore = useLedgerStore()
 const uiStore = useUiStore()
+const isWebRuntime = Capacitor.getPlatform() === 'web'
 const { t, locale } = useI18n()
 const AUTO_BACKUP_STATE_UPDATED_EVENT = 'app:auto-backup-state-updated'
 
@@ -384,6 +388,7 @@ const googleAutoEnabled = ref(false)
 const googleDataChangeAutoEnabled = ref(false)
 const googleIntervalHours = ref(24)
 const googleConnecting = ref(false)
+const googleWebOAuthReady = ref(false)
 const googleDisconnecting = ref(false)
 const googleSavingSettings = ref(false)
 const googleBackingUpNow = ref(false)
@@ -891,7 +896,7 @@ async function connectGoogle() {
   googleConnecting.value = true
   try {
     googleBackupState.value = await withTimeout(
-      connectGoogleBackup(ledgerStore.activeLedgerId),
+      connectGoogleBackup(ledgerStore.activeLedgerId, googleBackupState.value.accountEmail),
       150000,
       t('settings_auto_backup.error.google_login_timeout')
     )
@@ -1043,6 +1048,9 @@ async function restoreFromGoogle() {
 
 onMounted(() => {
   void refreshAutoBackupState()
+  void prepareGoogleWebOAuth()
+    .catch((error) => console.warn('[google-connect] OAuth client preload failed', error))
+    .finally(() => { googleWebOAuthReady.value = true })
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener(AUTO_BACKUP_STATE_UPDATED_EVENT, handleAutoBackupStateUpdated)
   }

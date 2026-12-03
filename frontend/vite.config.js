@@ -13,6 +13,9 @@ const EXACT_API_ROUTE_LOADERS = {
   '/api/exchange-rate/cbc': createRouteModuleLoader('./api/exchange-rate/cbc.js'),
   '/api/google/oauth/exchange': createRouteModuleLoader('./api/google/oauth/exchange.js'),
   '/api/google/oauth/refresh': createRouteModuleLoader('./api/google/oauth/refresh.js'),
+  '/api/google/oauth/revoke': createRouteModuleLoader('./api/google/oauth/revoke.js'),
+  '/api/google/oauth/start': createRouteModuleLoader('./api/google/oauth/start.js'),
+  '/api/google/oauth/callback': createRouteModuleLoader('./api/google/oauth/callback.js'),
 }
 
 const PREFIX_API_ROUTE_LOADERS = [

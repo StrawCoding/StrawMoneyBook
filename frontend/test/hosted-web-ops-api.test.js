@@ -58,8 +58,9 @@ test('production web API bases default to api.strawmb.com', () => {
   assert.match(sharedLedgerSource, /if \(import\.meta\.env\.PROD\) return PROD_DEFAULT_SHARED_LEDGER_API_BASE/)
 })
 
-test('index.html CSP allows ops API and Google Identity for hosted web', () => {
+test('index.html CSP allows ops API, Google Identity and OpenID userinfo for hosted web', () => {
   assert.match(indexHtml, /connect-src[^;]*https:\/\/api\.strawmb\.com/)
+  assert.match(indexHtml, /connect-src[^;]*https:\/\/openidconnect\.googleapis\.com/)
   assert.match(indexHtml, /script-src[^;]*https:\/\/accounts\.google\.com/)
   assert.match(indexHtml, /frame-src https:\/\/accounts\.google\.com/)
 })
@@ -83,7 +84,7 @@ test('gpr publishes hosted web test SPA after app-update sync', () => {
   )
 })
 
-test('assertHostedWebDist requires nested /app/ assets, ops API CSP, and Google origins', () => {
+test('assertHostedWebDist requires nested /app/ assets and all Google/CSP origins', () => {
   const dir = mkdtempSync(join(tmpdir(), 'smb-hosted-web-'))
   try {
     writeFileSync(join(dir, 'index.html'), '<html><script src="/assets/x.js"></script></html>')
@@ -105,6 +106,12 @@ test('assertHostedWebDist requires nested /app/ assets, ops API CSP, and Google 
     writeFileSync(
       indexPath,
       '<html><meta http-equiv="Content-Security-Policy" content="script-src https://accounts.google.com; connect-src https://api.strawmb.com; frame-src https://accounts.google.com"><script src="/app/assets/x.js"></script></html>',
+    )
+    assert.throws(() => assertHostedWebDist(dir), /Google Identity and OpenID userinfo/)
+
+    writeFileSync(
+      indexPath,
+      '<html><meta http-equiv="Content-Security-Policy" content="script-src https://accounts.google.com; connect-src https://api.strawmb.com https://openidconnect.googleapis.com; frame-src https://accounts.google.com"><script src="/app/assets/x.js"></script></html>',
     )
     assert.equal(assertHostedWebDist(dir), indexPath)
   } finally {

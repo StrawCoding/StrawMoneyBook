@@ -1,4 +1,11 @@
 import { timingSafeEqual } from 'node:crypto'
+import {
+  hasUntrustedWebCodeRequestHeader,
+  isWebOAuthRequest,
+  setWebRefreshCookie,
+  sendWebTokenPayload,
+  shouldUseCredentialedWebCors,
+} from './web-session.js'
 
 const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
 const GOOGLE_TOKEN_REQUEST_TIMEOUT_MS = 15 * 1000
@@ -56,8 +63,11 @@ function setCorsHeaders(req, res) {
   if (allowedOrigin) {
     res.setHeader('Access-Control-Allow-Origin', allowedOrigin)
     res.setHeader('Vary', 'Origin')
+    if (shouldUseCredentialedWebCors(req)) {
+      res.setHeader('Access-Control-Allow-Credentials', 'true')
+    }
   }
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Straw-Client-Key')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Straw-Client-Key, X-Requested-With')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Cache-Control', 'no-store')
 }
@@ -235,7 +245,12 @@ export default async function handler(req, res) {
     sendError(res, 405, 'method_not_allowed', 'Method not allowed', ERROR_NUMBER.METHOD_NOT_ALLOWED)
     return
   }
-  if (shouldEnforceClientAuth()) {
+  const webOAuth = isWebOAuthRequest(req)
+  if (hasUntrustedWebCodeRequestHeader(req)) {
+    sendError(res, 401, 'unauthorized_client', 'invalid web OAuth origin', ERROR_NUMBER.UNAUTHORIZED_CLIENT)
+    return
+  }
+  if (!webOAuth && shouldEnforceClientAuth()) {
     if (!GOOGLE_OAUTH_CLIENT_SHARED_KEY) {
       sendError(
         res,
@@ -288,6 +303,10 @@ export default async function handler(req, res) {
   params.set('client_secret', clientSecret)
   params.set('grant_type', 'authorization_code')
   const redirectUri = resolveExchangeRedirectUri(body)
+  if (webOAuth && redirectUri !== String(req.headers?.origin ?? '').trim()) {
+    sendError(res, 400, 'invalid_redirect_uri', 'redirectUri must match the verified web origin', ERROR_NUMBER.MISSING_SERVER_AUTH_CODE)
+    return
+  }
   if (redirectUri) {
     params.set('redirect_uri', redirectUri)
   }
@@ -319,6 +338,15 @@ export default async function handler(req, res) {
     const payload = normalizeTokenPayload(json)
     if (!payload.accessToken) {
       sendError(res, 502, 'missing_access_token', 'Google did not return access_token', ERROR_NUMBER.MISSING_ACCESS_TOKEN)
+      return
+    }
+    if (webOAuth) {
+      if (!payload.refreshToken) {
+        sendError(res, 502, 'missing_refresh_token', 'Google did not return a refresh token; reconnect with consent', ERROR_NUMBER.MISSING_ACCESS_TOKEN)
+        return
+      }
+      setWebRefreshCookie(res, payload.refreshToken)
+      sendWebTokenPayload(res, sendJson, payload)
       return
     }
 

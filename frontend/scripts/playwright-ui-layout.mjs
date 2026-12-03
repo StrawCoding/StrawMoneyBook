@@ -1999,6 +1999,14 @@ async function assertDriveAppDataBrowser() {
   await gotoOrReopen(`${baseUrl}/settings/auto-backup#drive-appdata-browser`)
   await delay(900)
   await waitForAppShell()
+  const capabilityHint = await evalPage(`() => ({
+    text: document.querySelector('[data-testid="google-web-capability-hint"]')?.innerText ?? '',
+    hasBottomNav: Boolean(document.querySelector('[data-testid="bottom-nav"]')),
+  })`)
+  assert.ok(capabilityHint.hasBottomNav, 'auto-backup route must remain inside the app shell')
+  assert.match(capabilityHint.text, /PWA/i, 'Web/PWA capability hint must render in the real settings route')
+  assert.match(capabilityHint.text, /備份|backup|バックアップ/iu)
+  assert.match(capabilityHint.text, /不保證|not guarantee|保証されません/iu)
 
   await runPlaywrightCli(['eval', `() => {
     const incompleteRemote = JSON.stringify({

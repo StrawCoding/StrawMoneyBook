@@ -10,6 +10,13 @@ import {
   uploadBackupJsonToAppDataFolder,
 } from '@/services/google/drive-appdata-backup'
 import {
+  connectGoogleWebBackup,
+  consumeGoogleWebOAuthRedirectResult,
+  disconnectGoogleWebBackup,
+  getGoogleWebDriveAccessToken,
+  getGoogleWebOAuthProfile,
+} from '@/ui/services/google-web-oauth.service'
+import {
   compareBackupSummaries,
   summarizeBackupJsonText,
   summarizeBackupPayload,
@@ -22,7 +29,6 @@ import {
   googleSignIn,
   googleSignOut,
   hasCachedGoogleAuthSession,
-  reauth,
 } from '@/services/einvoice/auth'
 
 const GOOGLE_BACKUP_KEY = 'backup.google_drive'
@@ -75,10 +81,19 @@ function assertLedgerId(ledgerId) {
   if (!ledgerId) throw new Error(t('settings_auto_backup.error.missing_ledger_id'))
 }
 
-function ensureNativePlatform() {
-  if (!Capacitor.isNativePlatform()) {
-    throw new Error(t('settings_auto_backup.error.google.native_only'))
+function isWebRuntime() {
+  return Capacitor.getPlatform() === 'web'
+}
+
+function getGoogleBackupAccessToken({ interactive = false, preferredEmail = '' } = {}) {
+  if (isWebRuntime()) {
+    return getGoogleWebDriveAccessToken({ interactive, preferredEmail })
   }
+  return getAccessToken({
+    interactive,
+    preferredEmail,
+    requireRefreshToken: true,
+  })
 }
 
 function pickPreferredBackupFile(files) {
@@ -112,19 +127,18 @@ function getDriveAppDataTestMock() {
 
 async function resolveGoogleDriveAuth(ledgerId, options = {}) {
   assertLedgerId(ledgerId)
-  ensureNativePlatform()
   const interactiveAuth = options?.interactiveAuth !== false
-  const reauthHandler = () => reauth({
-    interactive: interactiveAuth,
-    requireRefreshToken: true,
-  })
   const state = await getGoogleBackupState(ledgerId)
   if (!state.connected) {
     throw new Error(t('settings_auto_backup.error.google.connect_required'))
   }
-  const accessToken = await getAccessToken({
+  const reauthHandler = () => getGoogleBackupAccessToken({
     interactive: interactiveAuth,
-    requireRefreshToken: true,
+    preferredEmail: state.accountEmail,
+  })
+  const accessToken = await getGoogleBackupAccessToken({
+    interactive: interactiveAuth,
+    preferredEmail: state.accountEmail,
   })
   return { accessToken, reauthHandler, state }
 }
@@ -294,8 +308,16 @@ function shouldAttemptGoogleLinkedAutoConnect(state, options = {}) {
 }
 
 async function ensureConnectedBySilentAuth(ledgerId, state) {
-  if (!Capacitor.isNativePlatform()) return state
-  if (!shouldAttemptSilentAutoConnect(state)) return state
+  if (isWebRuntime()) {
+    if (!state.connected || !shouldAttemptSilentAutoConnect(state)) return state
+    try {
+      await getGoogleWebDriveAccessToken({ interactive: false, preferredEmail: state.accountEmail })
+      return state
+    } catch {
+      return state
+    }
+  }
+  if (!Capacitor.isNativePlatform() || !shouldAttemptSilentAutoConnect(state)) return state
 
   let silentToken = ''
   try {
@@ -355,6 +377,27 @@ export async function autoConnectGoogleBackup(ledgerId, options = {}) {
   assertLedgerId(ledgerId)
   const allowInteractive = Boolean(options.allowInteractive)
   const state = await getGoogleBackupState(ledgerId)
+  if (isWebRuntime()) {
+    const redirectResult = consumeGoogleWebOAuthRedirectResult()
+    if (redirectResult === 'connected') {
+      try {
+        const profile = await getGoogleWebOAuthProfile()
+        return saveState(ledgerId, buildManualGoogleConnectPatch(state, profile))
+      } catch (error) {
+        return saveState(ledgerId, {
+          lastError: String(error?.message ?? error ?? t('settings_auto_backup.error.google_connect_failed')),
+        })
+      }
+    }
+    if (redirectResult) {
+      return saveState(ledgerId, {
+        connected: false,
+        lastError: redirectResult === 'denied'
+          ? t('settings_auto_backup.error.google_web_oauth_denied', 'Google 授權已取消')
+          : t('settings_auto_backup.error.google_connect_failed'),
+      })
+    }
+  }
   const silentState = await ensureConnectedBySilentAuth(ledgerId, state)
   const preferredEmail = String(silentState.accountEmail || state.accountEmail || '').trim()
 
@@ -398,9 +441,14 @@ export async function updateGoogleBackupState(ledgerId, patch = {}) {
   return saveState(ledgerId, patch)
 }
 
-export async function connectGoogleBackup(ledgerId) {
+export async function connectGoogleBackup(ledgerId, preferredEmail = '') {
   assertLedgerId(ledgerId)
-  ensureNativePlatform()
+  if (isWebRuntime()) {
+    const loginPromise = connectGoogleWebBackup(preferredEmail)
+    const current = await getGoogleBackupState(ledgerId)
+    const login = await loginPromise
+    return saveState(ledgerId, buildManualGoogleConnectPatch(current, normalizeProfile(login.profile)))
+  }
 
   const current = await getGoogleBackupState(ledgerId)
   const profile = await resolveGoogleProfileForConnect(current.accountEmail)
@@ -410,7 +458,8 @@ export async function connectGoogleBackup(ledgerId) {
 export async function disconnectGoogleBackup(ledgerId) {
   assertLedgerId(ledgerId)
   try {
-    await googleSignOut()
+    if (isWebRuntime()) await disconnectGoogleWebBackup()
+    else await googleSignOut()
   } catch (error) {
     console.warn('[google-backup] sign out failed', error)
   }
@@ -429,21 +478,19 @@ export async function disconnectGoogleBackup(ledgerId) {
 
 export async function performGoogleBackup(ledgerId, options = {}) {
   assertLedgerId(ledgerId)
-  ensureNativePlatform()
   const interactiveAuth = options?.interactiveAuth !== false
-  const reauthHandler = () => reauth({
-    interactive: interactiveAuth,
-    requireRefreshToken: true,
-  })
-
   const state = await getGoogleBackupState(ledgerId)
   if (!state.connected) {
     throw new Error(t('settings_auto_backup.error.google.connect_required'))
   }
 
-  const accessToken = await getAccessToken({
+  const accessToken = await getGoogleBackupAccessToken({
     interactive: interactiveAuth,
-    requireRefreshToken: true,
+    preferredEmail: state.accountEmail,
+  })
+  const reauthHandler = () => getGoogleBackupAccessToken({
+    interactive: interactiveAuth,
+    preferredEmail: state.accountEmail,
   })
   const payload = await exportAllLedgersJson()
   const payloadText = JSON.stringify(payload, null, 2)
@@ -635,7 +682,7 @@ export async function restoreGoogleBackupJsonByTarget(ledgerId, target = {}, opt
 export async function runGoogleAutoBackupIfDue(ledgerId) {
   assertLedgerId(ledgerId)
   const startedAt = new Date().toISOString()
-  if (!Capacitor.isNativePlatform()) {
+  if (!Capacitor.isNativePlatform() && !isWebRuntime()) {
     await saveState(ledgerId, {
       lastAutoCheckAt: startedAt,
       lastAutoCheckStatus: 'skipped',
@@ -722,7 +769,7 @@ export async function runGoogleAutoBackupIfDue(ledgerId) {
 export async function runGoogleAutoBackupOnDataChange(ledgerId) {
   assertLedgerId(ledgerId)
   const startedAt = new Date().toISOString()
-  if (!Capacitor.isNativePlatform()) {
+  if (!Capacitor.isNativePlatform() && !isWebRuntime()) {
     await saveState(ledgerId, {
       lastAutoCheckAt: startedAt,
       lastAutoCheckStatus: 'skipped',

@@ -13,11 +13,16 @@ export function createStoreAuthAuditApi({
     userId = '',
     ipAddress = '',
     userAgent = '',
+    ttlMs = authNonceTtlMs,
   }) {
     return runSerializedDatabaseWrite((db) => {
       const nonce = createOpaqueToken(24)
       const now = nowIso()
-      const expiresAt = new Date(Date.now() + authNonceTtlMs).toISOString()
+      const requestedTtlMs = Number(ttlMs)
+      const effectiveTtlMs = Number.isFinite(requestedTtlMs) && requestedTtlMs > 0
+        ? requestedTtlMs
+        : authNonceTtlMs
+      const expiresAt = new Date(Date.now() + effectiveTtlMs).toISOString()
       db.prepare(`
         INSERT INTO auth_nonces (
           id, provider, purpose, nonce_hash, user_id, ip_address, user_agent,
@@ -80,11 +85,20 @@ export function createStoreAuthAuditApi({
       }
 
       const now = nowIso()
-      db.prepare(`
+      const consumed = db.prepare(`
         UPDATE auth_nonces
         SET consumed_at = ?
         WHERE id = ?
-      `).run(now, row.id)
+          AND consumed_at = ''
+          AND expires_at > ?
+      `).run(now, row.id, now)
+      if (consumed.changes !== 1) {
+        const latest = db.prepare('SELECT consumed_at, expires_at FROM auth_nonces WHERE id = ?').get(row.id)
+        if (String(latest?.consumed_at ?? '').trim()) {
+          throw createStoreError('Google 登入驗證碼已被使用', 'google_nonce_replayed', 400)
+        }
+        throw createStoreError('Google 登入驗證碼已過期', 'google_nonce_expired', 400)
+      }
 
       return {
         id: String(row.id ?? '').trim(),

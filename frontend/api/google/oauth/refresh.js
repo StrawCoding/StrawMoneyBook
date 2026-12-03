@@ -1,4 +1,13 @@
 import { timingSafeEqual } from 'node:crypto'
+import {
+  clearWebRefreshCookie,
+  hasUntrustedWebCodeRequestHeader,
+  isWebOAuthRequest,
+  readWebRefreshToken,
+  sendWebTokenPayload,
+  setWebRefreshCookie,
+  shouldUseCredentialedWebCors,
+} from './web-session.js'
 
 const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
 const GOOGLE_TOKEN_REQUEST_TIMEOUT_MS = 15 * 1000
@@ -58,8 +67,11 @@ function setCorsHeaders(req, res) {
   if (allowedOrigin) {
     res.setHeader('Access-Control-Allow-Origin', allowedOrigin)
     res.setHeader('Vary', 'Origin')
+    if (shouldUseCredentialedWebCors(req)) {
+      res.setHeader('Access-Control-Allow-Credentials', 'true')
+    }
   }
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Straw-Client-Key')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Straw-Client-Key, X-Requested-With')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Cache-Control', 'no-store')
 }
@@ -187,7 +199,12 @@ export default async function handler(req, res) {
     sendError(res, 405, 'method_not_allowed', 'Method not allowed', ERROR_NUMBER.METHOD_NOT_ALLOWED)
     return
   }
-  if (shouldEnforceClientAuth()) {
+  const webOAuth = isWebOAuthRequest(req)
+  if (hasUntrustedWebCodeRequestHeader(req)) {
+    sendError(res, 401, 'unauthorized_client', 'invalid web OAuth origin', ERROR_NUMBER.UNAUTHORIZED_CLIENT)
+    return
+  }
+  if (!webOAuth && shouldEnforceClientAuth()) {
     if (!GOOGLE_OAUTH_CLIENT_SHARED_KEY) {
       sendError(
         res,
@@ -211,9 +228,11 @@ export default async function handler(req, res) {
   }
 
   const body = parseBody(req)
-  const refreshToken = String(body.refreshToken ?? body.refresh_token ?? '').trim()
+  const refreshToken = webOAuth
+    ? readWebRefreshToken(req)
+    : String(body.refreshToken ?? body.refresh_token ?? '').trim()
   if (!refreshToken) {
-    sendError(res, 400, 'missing_refresh_token', 'refreshToken is required', ERROR_NUMBER.MISSING_REFRESH_TOKEN)
+    sendError(res, webOAuth ? 401 : 400, 'missing_refresh_token', 'Google session is missing or expired; reconnect Google', ERROR_NUMBER.MISSING_REFRESH_TOKEN)
     return
   }
   const { clientId, clientSecret, clientSecretLooksLikeClientId } = getGoogleOAuthEnv()
@@ -253,6 +272,9 @@ export default async function handler(req, res) {
     }
 
     if (!response.ok) {
+      if (webOAuth && String(json.error ?? '').trim() === 'invalid_grant') {
+        clearWebRefreshCookie(res)
+      }
       sendError(
         res,
         response.status,
@@ -269,14 +291,20 @@ export default async function handler(req, res) {
       return
     }
 
-    sendJson(res, 200, {
+    const payload = {
       accessToken,
       refreshToken: String(json.refresh_token ?? refreshToken).trim(),
       expiresIn: Number(json.expires_in ?? 0) || 0,
       tokenType: String(json.token_type ?? '').trim(),
       scope: String(json.scope ?? '').trim(),
       idToken: String(json.id_token ?? '').trim(),
-    })
+    }
+    if (webOAuth) {
+      if (json.refresh_token) setWebRefreshCookie(res, payload.refreshToken)
+      sendWebTokenPayload(res, sendJson, payload)
+      return
+    }
+    sendJson(res, 200, payload)
   } catch (error) {
     sendError(
       res,
