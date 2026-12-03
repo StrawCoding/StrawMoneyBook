@@ -1,9 +1,10 @@
 # Pending Release Notes
 
+---
+
+## v1.7.3
 - StrawMB 網頁版補上 PWA 安裝設定，可由 iPhone Safari「加入主畫面」以獨立視窗使用；目前仍需網路連線，Android 原生功能不隨 PWA 提供。
 - StrawMB 網頁/PWA 加入 Google Drive app-data 備份與還原：Web GIS authorization-code flow、記憶體 access token、API 加密 HttpOnly refresh-cookie，並啟用頁面 runtime 的自動備份；API routes、state-service active server secret 與精確來源 credentialed CORS 已部署，live smoke 驗證 state issue/consume、callback denied redirect 與 replay 拒絕；Google OAuth client origins／callback redirect URI、真實授權及 Drive 備份／還原／refresh／revoke E2E 尚未驗證；Web 採由 API 在既有 `auth_nonces` 資料表簽發並原子單次消耗的短效 state，另以 HttpOnly cookie 綁定瀏覽器 callback；不依賴 GitHub Pages 無法設定的 COOP popup header；關閉瀏覽器頁面後不保證背景排程。
-
----
 
 ## v1.7.2
 - Google Drive／JSON 備份還原：匯入 schema 合約補齊 migration 051 的 `reimbursement_items.amount_manual_override`（缺欄位仍允許舊備份使用 DB default `0`，值限 `0/1`），避免合法備份在清除前被誤判為未知欄位。
