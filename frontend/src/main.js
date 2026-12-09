@@ -12,12 +12,19 @@ import {
 } from '@/ui/services/app-runtime.service'
 import { translateMessage } from '@/ui/services/i18n.service'
 import { installGlobalErrorLogging } from '@/ui/services/error-log.service'
+import { installKeyboardInsetTracking } from '@/ui/services/keyboard-inset.service'
+import {
+  isIosSafariTab,
+  registerOfflineShell,
+  requestPersistentStorage,
+} from '@/ui/services/pwa-offline.service'
 import '@/ui/assets/css/global.css'
 import '@/ui/assets/css/apple-ui.css'
 import '@/ui/assets/css/habitat-ui.css'
 
 async function main() {
   initializeAppEnvironment()
+  installKeyboardInsetTracking()
 
   // Load icons in parallel with sqlite. Awaiting the FA chunk before
   // initWebStore serializes ~170kB vendor-icons ahead of WASM and can
@@ -38,6 +45,23 @@ async function main() {
   app.use(router)
   installGlobalErrorLogging(app, { router })
   app.mount('#app')
+
+  // 離線殼層（僅 web）：新版只提示，下次開啟才生效，避免打斷正在編輯的內容。
+  void registerOfflineShell({
+    onNeedRefresh: () => {
+      useUiStore(pinia).pushToast(translateMessage('common.update_ready', '已下載新版，下次開啟即生效'), 'info')
+    },
+  })
+
+  // 請求持久化儲存；iOS Safari 分頁未持久化時提醒加入主畫面。
+  void requestPersistentStorage().then((persisted) => {
+    if (!persisted && isIosSafariTab()) {
+      useUiStore(pinia).pushToast(
+        translateMessage('common.ios_storage_warning', 'Safari 可能清除網站資料，請加入主畫面以保護資料'),
+        'warning',
+      )
+    }
+  })
 
   try {
     await initSqliteWebStoreWithTimeout()

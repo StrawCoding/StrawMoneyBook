@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, pathToFileURL, URL } from 'node:url'
 
 function createRouteModuleLoader(relativePath) {
@@ -133,6 +134,24 @@ export default defineConfig(({ command, mode }) => {
   const plugins = [vue()]
   if (command !== 'build') {
     plugins.push(localApiDevPlugin())
+  }
+  if (command === 'build') {
+    // 離線殼層：只快取靜態資產；/api 與跨網域請求一律走網路（不快取）。
+    // registerType=prompt：有新版時不自動 skipWaiting，由使用者決定重新整理。
+    plugins.push(VitePWA({
+      registerType: 'prompt',
+      injectRegister: false,
+      manifest: false,
+      includeManifestIcons: false,
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2,wasm,webmanifest}'],
+        globIgnores: ['**/sw.js', '**/workbox-*.js'],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        cleanupOutdatedCaches: true,
+      },
+    }))
   }
   if (mode !== 'production') {
     plugins.push(vueDevTools())

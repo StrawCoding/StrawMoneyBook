@@ -832,6 +832,7 @@ label {
 }
 .category-sheet {
   width: min(900px, 100vw);
+  height: 100vh;
   height: 100dvh;
   border-radius: 0;
   padding: calc(10px + var(--status-bar-height)) 12px calc(12px + var(--navigation-bar-height));

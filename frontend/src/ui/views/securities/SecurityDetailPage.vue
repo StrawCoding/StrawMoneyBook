@@ -787,7 +787,7 @@ onMounted(() => { void reload() })
 
 <style scoped>
 .securities-detail-page {
-  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--bottom-nav-height, 64px));
+  padding-bottom: calc(24px + var(--safe-area-bottom) + var(--bottom-nav-height, 64px));
   overflow-x: hidden;
 }
 .page-head { align-items: center; justify-content: space-between; gap: 12px; }

@@ -40,6 +40,7 @@
     <transition name="fade-scale" appear>
       <BottomNav v-if="hasLedgers && !isBooting && !showGuidedFlow && !hideBottomNav" />
     </transition>
+    <OfflineStatusBanner />
     <ToastHost />
     <AppDialog
       :open="updateDialogOpen"
@@ -72,6 +73,7 @@ import { computed } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import BottomNav from '@/ui/components/layout/BottomNav.vue'
 import ToastHost from '@/ui/components/common/ToastHost.vue'
+import OfflineStatusBanner from '@/ui/components/common/OfflineStatusBanner.vue'
 import AppDialog from '@/ui/components/common/AppDialog.vue'
 import { BRAND_LOGO_URL } from '@/ui/constants/brand-assets'
 import WelcomePage from '@/ui/views/WelcomePage.vue'
@@ -130,12 +132,14 @@ const {
 }
 .app-shell.booting {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding-top: 0;
   padding-bottom: 0;
 }
 .app-shell.welcome-mode {
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
   padding-bottom: 0;
@@ -156,6 +160,7 @@ const {
   overflow: hidden;
 }
 .page-container.full-screen-route {
+  min-height: 100vh;
   min-height: 100dvh;
 }
 .route-stage {
@@ -303,7 +308,11 @@ const {
   z-index: 90;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding:
+    max(20px, var(--status-bar-height))
+    max(20px, var(--safe-area-right))
+    max(20px, var(--safe-area-bottom))
+    max(20px, var(--safe-area-left));
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--bg) 82%, black), color-mix(in srgb, var(--bg-soft) 88%, black)),
     var(--overlay-backdrop);

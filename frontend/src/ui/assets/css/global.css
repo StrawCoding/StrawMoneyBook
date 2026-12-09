@@ -173,6 +173,8 @@
   --navigation-bar-height: var(--safe-area-bottom);
   --safe-area-left: env(safe-area-inset-left, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
+  /* 軟鍵盤高度，由 src/ui/services/keyboard-inset.service.js 寫入 */
+  --keyboard-inset: 0px;
 
   /* Font scale */
   --font-scale: 1;
@@ -189,7 +191,7 @@ body,
   margin: 0;
   min-height: 100%;
   width: 100%;
-  max-width: 100vw;
+  max-width: 100%;
   overflow-x: clip;
   background: var(--bg);
   color: var(--text);
@@ -210,11 +212,40 @@ textarea {
   font: inherit;
 }
 
+/* iOS Safari 會在聚焦 <16px 的輸入框時自動放大頁面；觸控裝置一律至少 16px */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* iOS 原生日期／時間欄位會撐破格線，統一改為可縮的欄位 */
+input[type='date'],
+input[type='month'],
+input[type='time'],
+input[type='datetime-local'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+}
+
 input,
 textarea,
 [contenteditable='true'] {
   -webkit-user-select: text;
   user-select: text;
+}
+
+button,
+a,
+.btn,
+.nav-item,
+[role='button'],
+.tx-item,
+label {
+  touch-action: manipulation;
 }
 
 button,
@@ -282,6 +313,7 @@ button:focus-visible,
 
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   max-width: var(--app-max-width);
   margin: 0 auto;
   padding: calc(16px + var(--status-bar-height)) 16px calc(100px + var(--navigation-bar-height));
@@ -838,6 +870,7 @@ a,
 }
 
 .app-bottom-sheet {
+  max-height: min(90vh, calc(100vh - max(8px, var(--status-bar-height))));
   max-height: min(90dvh, calc(100dvh - max(8px, var(--status-bar-height))));
   overflow: hidden;
   display: flex;
@@ -861,8 +894,10 @@ a,
   background: var(--overlay-backdrop);
   padding:
     max(8px, var(--status-bar-height))
-    12px
-    0;
+    max(12px, var(--safe-area-right))
+    var(--keyboard-inset)
+    max(12px, var(--safe-area-left));
+  transition: padding-bottom var(--anim-fast) var(--anim-standard);
 }
 
 .app-overlay-sheet-card {
@@ -949,14 +984,17 @@ a,
 }
 
 .app-overlay-sheet-size-compact {
+  max-height: min(55vh, calc(100vh - max(8px, var(--status-bar-height))));
   max-height: min(55dvh, calc(100dvh - max(8px, var(--status-bar-height))));
 }
 
 .app-overlay-sheet-size-form {
+  max-height: min(78vh, calc(100vh - max(8px, var(--status-bar-height))));
   max-height: min(78dvh, calc(100dvh - max(8px, var(--status-bar-height))));
 }
 
 .app-overlay-sheet-size-tall {
+  max-height: min(90vh, calc(100vh - max(8px, var(--status-bar-height))));
   max-height: min(90dvh, calc(100dvh - max(8px, var(--status-bar-height))));
 }
 

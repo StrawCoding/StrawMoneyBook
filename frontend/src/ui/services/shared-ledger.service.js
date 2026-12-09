@@ -180,6 +180,11 @@ function listDirtyLedgerIds() {
   return Object.keys(readDirtyLedgerQueue())
 }
 
+// 離線時本機寫入會留在 dirty queue（localStorage，重開 App 仍在），連上網路後 flush。
+export function getPendingSharedLedgerSyncCount() {
+  return listDirtyLedgerIds().length
+}
+
 function readBaseSnapshotMap() {
   if (typeof localStorage === 'undefined') return {}
   try {

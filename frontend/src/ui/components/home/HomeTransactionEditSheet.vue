@@ -785,6 +785,7 @@ footer.row {
 }
 .category-sheet {
   width: min(900px, 100vw);
+  height: 100vh;
   height: 100dvh;
   max-width: 100vw;
   box-sizing: border-box;

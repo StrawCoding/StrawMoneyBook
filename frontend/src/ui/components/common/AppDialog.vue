@@ -129,7 +129,11 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 18px;
+  padding:
+    max(18px, var(--status-bar-height))
+    max(18px, var(--safe-area-right))
+    max(18px, var(--safe-area-bottom))
+    max(18px, var(--safe-area-left));
 }
 .dialog {
   display: grid;

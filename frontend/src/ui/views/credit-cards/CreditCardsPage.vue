@@ -591,5 +591,5 @@ watch(() => repayForm.mode, refreshRepayPreview)
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .alloc-preview ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; font-size: 12px; }
 .alloc-preview li { display: flex; justify-content: space-between; gap: 8px; }
-.credit-cards-page { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+.credit-cards-page { padding-bottom: calc(88px + var(--safe-area-bottom)); }
 </style>

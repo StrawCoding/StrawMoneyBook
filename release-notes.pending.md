@@ -1,4 +1,7 @@
 # Pending Release Notes
+- StrawMB 網頁版 iOS RWD 優化：移除禁止縮放的 viewport 設定、觸控裝置上小於 16px 的輸入框提升到 16px（避免 iPhone Safari 聚焦時放大）、`100vh` 補 `dvh` fallback、安全區內距補強（安全遮罩、對話框）、日期欄位不再撐破版面、軟鍵盤出現時底部 sheet 會抬高。
+- StrawMB 網頁版離線殼層：新增 Service Worker（僅網頁版，不影響 Android APK），可離線開啟 App；離線時頂部顯示橫幅與共同帳本待同步數，連線後自動補同步與補備份。
+- StrawMB 網頁版自動備份改為前景補跑：回到 App、切回視窗或連線恢復時檢查到期備份（iOS PWA 無背景執行）；iOS Safari 分頁會提醒加入主畫面以降低資料被清除的風險。
 
 ---
 

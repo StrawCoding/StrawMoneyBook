@@ -35,7 +35,9 @@ import { getPreferredBookkeepingPath } from '@/ui/services/bookkeeping-mode.serv
 import { resolveRouteFromAppUrl as resolveAppUrlRoute } from '@/ui/services/app-url-route'
 import { canNavigateBackInApp, resolveBackFallback, shouldConfirmExit } from '@/ui/services/navigation-back.service'
 import { extractSharedLedgerInviteCode, restoreSharedLedgerSession } from '@/services/shared-ledger/backend'
+import { installNetworkStatus } from '@/ui/services/network-status.service'
 import {
+  getPendingSharedLedgerSyncCount,
   initSharedLedgerBackgroundSync,
   scheduleActiveSharedLedgerAutoSync,
 } from '@/ui/services/shared-ledger.service'
@@ -479,6 +481,8 @@ export function installAppRuntime({ pinia, router, windowObject = globalThis.win
     void runAutoBackupDueCheck(runtimeState, pinia, windowObject, 'config_updated')
   })
 
+  // iOS PWA 會凍結背景計時器，5 分鐘一次的 due-check 回到前景時不會跑；
+  // 因此前景事件（focus／visibility）與網路恢復時直接補檢查到期備份。
   addWindowListener('focus', () => {
     void restoreSharedLedgerSessionInBackground('window_focus').finally(() => {
       void enqueueSharedLedgerBackgroundSync(pinia, 'window_focus')
@@ -487,6 +491,7 @@ export function installAppRuntime({ pinia, router, windowObject = globalThis.win
     reloadCurrentBudgetPeriodInBackground(pinia, 'window_focus')
     const focusLedgerId = String(ledgerStore.activeLedgerId ?? '').trim()
     if (focusLedgerId) runCreditRolloversInBackground(focusLedgerId, 'window_focus')
+    void runAutoBackupDueCheck(runtimeState, pinia, windowObject, 'window_focus')
   })
 
   addWindowListener('visibilitychange', () => {
@@ -498,7 +503,22 @@ export function installAppRuntime({ pinia, router, windowObject = globalThis.win
     reloadCurrentBudgetPeriodInBackground(pinia, 'visibility_visible')
     const visibleLedgerId = String(ledgerStore.activeLedgerId ?? '').trim()
     if (visibleLedgerId) runCreditRolloversInBackground(visibleLedgerId, 'visibility_visible')
+    void runAutoBackupDueCheck(runtimeState, pinia, windowObject, 'visibility_visible')
   })
+
+  // 離線期間被略過的同步與備份，在連線恢復時補跑（不依賴計時器）。
+  addWindowListener('online', () => {
+    void restoreSharedLedgerSessionInBackground('network_online').finally(() => {
+      void enqueueSharedLedgerBackgroundSync(pinia, 'network_online')
+      void enqueueGoogleDriveLedgerBackgroundSync(pinia, 'network_online')
+    })
+    void runAutoBackupDueCheck(runtimeState, pinia, windowObject, 'network_online')
+  })
+
+  const stopNetworkStatus = installNetworkStatus(windowObject, {
+    getPendingCount: () => getPendingSharedLedgerSyncCount(),
+  })
+  removeFns.push(stopNetworkStatus)
 
   scheduleMembershipWarmup('app_start', windowObject)
   enqueueBookkeepingReminderSync('app_start')

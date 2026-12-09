@@ -11,6 +11,7 @@
       <h3>{{ t('settings_auto_backup.google_panel_title') }}</h3>
       <p class="muted">{{ t('settings_auto_backup.google_panel_desc') }}</p>
       <p v-if="isWebRuntime" data-testid="google-web-capability-hint" class="muted compact">{{ t('settings_auto_backup.google_web_capability_hint') }}</p>
+      <p v-if="isIosWebRuntime" data-testid="ios-backup-foreground-hint" class="muted compact">{{ t('common.ios_backup_reminder', 'iOS 不會在背景執行備份，開啟 App 時會自動補跑') }}</p>
 
       <div class="row backup-action-row">
         <button class="btn" :class="{ busy: googleConnecting }" :aria-busy="googleConnecting" :disabled="googleConnecting || !googleWebOAuthReady" @click="connectGoogle">
@@ -336,6 +337,7 @@ import { resetDatabase } from '@/core/db/sqlite'
 const ledgerStore = useLedgerStore()
 const uiStore = useUiStore()
 const isWebRuntime = Capacitor.getPlatform() === 'web'
+const isIosWebRuntime = isWebRuntime && /iPhone|iPad|iPod/.test(globalThis.navigator?.userAgent ?? '')
 const { t, locale } = useI18n()
 const AUTO_BACKUP_STATE_UPDATED_EVENT = 'app:auto-backup-state-updated'
 
