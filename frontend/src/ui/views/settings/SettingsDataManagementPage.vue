@@ -17,6 +17,9 @@
         <button class="btn" @click="exportCsv('categories')">{{ t('settings_data.export.categories_csv') }}</button>
       </div>
       <p v-if="lastExportPath" class="muted export-path">{{ t('common.export_path') }}<code>{{ lastExportPath }}</code></p>
+      <div v-if="lastCsvShare.url && canShareLastCsv()" class="row export-open-row">
+        <button class="btn" data-testid="data-management-share-csv-btn" @click="shareLastCsv">{{ t('analysis_print.share_file', '分享檔案') }}</button>
+      </div>
     </article>
 
     <article class="card panel recovery-panel">
@@ -279,15 +282,19 @@ import { useBudgetStore } from '@/ui/stores/budget.store'
 import { useLoanStore } from '@/ui/stores/loan.store'
 import { useReimbursementStore } from '@/ui/stores/reimbursement.store'
 import {
-  downloadCsvFile,
+  canShareExportFile,
+  createCsvBlobUrl,
   downloadJsonFile,
   exportAccountsCsv,
   exportAllLedgersJson,
   exportCategoriesCsv,
   exportTransactionsCsv,
+  revokeBlobUrl,
   saveCsvFileToDevice,
   saveJsonFileToDevice,
+  shareExportFile,
   timestampForFilename,
+  triggerDownloadFromUrl,
 } from '@/core/services/export.service'
 import { importBackupJsonAsNewLedgers, importLedgerCsv } from '@/core/services/import.service'
 import {
@@ -683,6 +690,30 @@ async function exportJson() {
   }
 }
 
+// Last CSV export result, kept so the user can share it after the download/save.
+const lastCsvShare = ref({ url: '', filename: '' })
+
+function setLastCsvShare(url, filename) {
+  const previous = lastCsvShare.value.url
+  if (previous && previous.startsWith('blob:') && previous !== url) revokeBlobUrl(previous)
+  lastCsvShare.value = { url: String(url ?? ''), filename: String(filename ?? '') }
+}
+
+function canShareLastCsv() {
+  return canShareExportFile(lastCsvShare.value.url, { filename: lastCsvShare.value.filename })
+}
+
+// No await before the share call: iOS Safari requires navigator.share inside the click gesture.
+function shareLastCsv() {
+  const { url, filename } = lastCsvShare.value
+  if (!url) return
+  shareExportFile(url, { filename, title: filename })
+    .catch((error) => {
+      if (error?.name === 'AbortError') return
+      uiStore.pushToast(String(error?.message ?? error ?? t('settings_data.toast.export_csv_failed')), 'error')
+    })
+}
+
 async function exportCsv(type) {
   try {
     let csv = ''
@@ -704,8 +735,11 @@ async function exportCsv(type) {
     const saved = await saveCsvFileToDevice(filename, csv, { category: 'data-management' })
     if (saved?.saved && saved.location) {
       lastExportPath.value = saved.location
+      setLastCsvShare(String(saved.uri ?? '').trim() || String(saved.openUrl ?? '').trim(), filename)
     } else {
-      downloadCsvFile(filename, csv)
+      const url = createCsvBlobUrl(csv)
+      triggerDownloadFromUrl(url, filename)
+      setLastCsvShare(url, filename)
       lastExportPath.value = `Downloads/${filename}`
     }
     uiStore.pushToast(t('settings_data.toast.export_csv_done'))
@@ -1027,6 +1061,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (lastCsvShare.value.url.startsWith('blob:')) revokeBlobUrl(lastCsvShare.value.url)
   clearResetTimer()
   clearImportTimer()
   clearLocalRestoreTimer()

@@ -67,6 +67,12 @@
       <p v-if="exportedLocation" class="muted file-note">{{ exportedLocation }}</p>
       <div v-if="exportedUrl" class="row export-open-row">
         <button class="btn" @click="openExportLink">{{ t('analysis_print.open_link') }}</button>
+        <button
+          v-if="canShareExportResult()"
+          class="btn"
+          data-testid="claim-sheet-share-file-btn"
+          @click="shareExportLink"
+        >{{ t('analysis_print.share_file', '分享檔案') }}</button>
       </div>
     </article>
 
@@ -168,8 +174,10 @@ import {
   presentClaimDetailItem,
 } from '@/ui/utils/claim-sheet-presentation'
 import {
+  canShareExportFile,
   createPdfBlobUrl,
   openFileUrl,
+  shareExportFile,
   revokeBlobUrl,
   savePdfFileToDevice,
   triggerDownloadFromUrl,
@@ -448,6 +456,20 @@ function openExportLink() {
   if (!opened && exportedFilename.value) {
     triggerDownloadFromUrl(exportedUrl.value, exportedFilename.value)
   }
+}
+
+function canShareExportResult() {
+  return canShareExportFile(exportedUrl.value, { filename: exportedFilename.value })
+}
+
+// No await before the share call: iOS Safari requires navigator.share inside the click gesture.
+function shareExportLink() {
+  if (!exportedUrl.value) return
+  shareExportFile(exportedUrl.value, { filename: exportedFilename.value, title: exportedFilename.value })
+    .catch((error) => {
+      if (error?.name === 'AbortError') return
+      uiStore.pushToast(String(error?.message ?? error ?? t('analysis_print.toast.export_failed')), 'error')
+    })
 }
 
 function openDeleteDialog() {

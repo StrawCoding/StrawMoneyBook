@@ -8,7 +8,22 @@ const read = (rel) => readFileSync(resolve(import.meta.dirname, '..', rel), 'utf
 const shareJava = read('android/app/src/main/java/com/strawcoding/strawmoneybook/FileSharePlugin.java')
 const mainActivity = read('android/app/src/main/java/com/strawcoding/strawmoneybook/MainActivity.java')
 const exportService = read('src/core/services/export.service.js')
-const analysisView = read('src/ui/views/analysis.vue')
+
+function functionBody(source, signature) {
+  const start = source.indexOf(signature)
+  assert.notEqual(start, -1, `missing ${signature}`)
+  // Body opens after the parameter list's closing ") {", not at the first "{" (destructured params).
+  const open = source.indexOf(') {', start) + 2
+  let depth = 0
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === '{') depth += 1
+    if (source[i] === '}') {
+      depth -= 1
+      if (depth === 0) return source.slice(open, i + 1)
+    }
+  }
+  throw new Error(`unterminated ${signature}`)
+}
 
 test('native FileShare plugin shares via ACTION_SEND with ClipData and read grant', () => {
   assert.match(shareJava, /@CapacitorPlugin\(name = "FileShare"\)/)
@@ -23,14 +38,34 @@ test('FileSharePlugin is registered in MainActivity', () => {
   assert.match(mainActivity, /registerPlugin\(FileSharePlugin\.class\)/)
 })
 
-test('export service exposes shareFileUrl backed by the FileShare plugin', () => {
-  assert.match(exportService, /registerPlugin\('FileShare'\)/)
-  assert.match(exportService, /export async function shareFileUrl\(/)
-  assert.match(exportService, /FileShare\.shareFile\(/)
+test('shareExportFile calls navigator.share synchronously (no await before it, iOS gesture rule)', () => {
+  const body = functionBody(exportService, 'export function shareExportFile(')
+  assert.doesNotMatch(body, /\bawait\b/)
+  const shareIndex = body.indexOf('navigator.share({')
+  assert.notEqual(shareIndex, -1)
+  assert.doesNotMatch(body.slice(0, shareIndex), /fetch\(/)
 })
 
-test('analysis export result offers a native share button next to open', () => {
-  assert.match(analysisView, /data-testid="analysis-direct-share-file-btn"/)
-  assert.match(analysisView, /@click="shareExportLink"/)
-  assert.match(analysisView, /shareFileUrl,/)
+test('web share reads the export Blob from the registry, not via fetch', () => {
+  const canShare = functionBody(exportService, 'export function canShareExportFile(')
+  assert.match(canShare, /navigator\.canShare/)
+  assert.doesNotMatch(exportService, /await fetch\(/)
+  assert.match(exportService, /exportBlobByUrl\.get\(/)
+  assert.match(exportService, /exportBlobByUrl\.set\(url, blob\)/)
+})
+
+test('every PDF/CSV export result surface offers the shared share action', () => {
+  const surfaces = [
+    'src/ui/views/analysis.vue',
+    'src/ui/views/AnalysisPrintPage.vue',
+    'src/ui/views/claims/ClaimSheetDetailPage.vue',
+    'src/ui/views/reimbursements/ReimbursementListPage.vue',
+    'src/ui/views/settings/SettingsDataManagementPage.vue',
+  ]
+  for (const rel of surfaces) {
+    const source = read(rel)
+    assert.match(source, /shareExportFile,?/, `${rel} must import shareExportFile`)
+    assert.match(source, /canShareExportFile,?/, `${rel} must import canShareExportFile`)
+    assert.match(source, /shareExportFile\(/, `${rel} must call shareExportFile`)
+  }
 })

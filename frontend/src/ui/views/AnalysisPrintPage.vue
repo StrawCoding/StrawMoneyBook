@@ -87,6 +87,12 @@
           data-testid="analysis-export-open-file-btn"
           @click="openExportLink"
         >{{ exportedActionLabel }}</button>
+        <button
+          v-if="canShareExportResult()"
+          class="btn"
+          data-testid="analysis-export-share-file-btn"
+          @click="shareExportLink"
+        >{{ t('analysis_print.share_file', '分享檔案') }}</button>
       </div>
 
       <p
@@ -151,9 +157,11 @@ import { useCategoryStore } from '@/ui/stores/category.store'
 import { useLedgerStore } from '@/ui/stores/ledger.store'
 import { useUiStore } from '@/ui/stores/ui.store'
 import {
+  canShareExportFile,
   createCsvBlobUrl,
   createPdfBlobUrl,
   exportLedgerTransactionsCsv,
+  shareExportFile,
   getLedgerTransactionsExportData,
   openFileUrl,
   revokeBlobUrl,
@@ -520,6 +528,20 @@ function openExportLink() {
   if (!opened && exportedFilename.value) {
     triggerDownloadFromUrl(exportedUrl.value, exportedFilename.value)
   }
+}
+
+function canShareExportResult() {
+  return canShareExportFile(exportedUrl.value, { filename: exportedFilename.value })
+}
+
+// No await before the share call: iOS Safari requires navigator.share inside the click gesture.
+function shareExportLink() {
+  if (!exportedUrl.value) return
+  shareExportFile(exportedUrl.value, { filename: exportedFilename.value, title: exportedFilename.value })
+    .catch((error) => {
+      if (error?.name === 'AbortError') return
+      uiStore.pushToast(String(error?.message ?? error ?? t('analysis_print.toast.export_failed')), 'error')
+    })
 }
 
 onBeforeUnmount(() => {

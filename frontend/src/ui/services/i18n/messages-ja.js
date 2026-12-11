@@ -1968,6 +1968,7 @@ export const MESSAGES_JA = {
   'analysis_print.export_csv': 'CSVを出力',
   'analysis_print.export_pdf': 'PDFを出力',
   'analysis_print.open_link': 'ファイルを開く',
+  'analysis_print.share_file': 'ファイルを共有',
   'analysis_print.download_again': '再ダウンロード',
   'analysis_print.toast.print_unavailable': 'この端末では印刷を利用できません',
   'analysis_print.preview_title': 'レポートプレビュー',

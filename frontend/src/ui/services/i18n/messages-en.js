@@ -2379,6 +2379,7 @@ export const MESSAGES_EN = {
     'analysis_print.export_csv': 'Export CSV',
     'analysis_print.export_pdf': 'Export PDF',
     'analysis_print.open_link': 'Open File',
+    'analysis_print.share_file': 'Share File',
     'analysis_print.download_again': 'Download Again',
     'analysis_print.file_label': 'File: {filename}',
     'analysis_print.location_label': 'Saved to: {location}',

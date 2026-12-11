@@ -2362,6 +2362,7 @@ export const MESSAGES_ZH_TW = {
     'analysis_print.export_csv': '匯出 CSV',
     'analysis_print.export_pdf': '匯出 PDF',
     'analysis_print.open_link': '開啟檔案',
+    'analysis_print.share_file': '分享檔案',
     'analysis_print.download_again': '再次下載',
     'analysis_print.file_label': '檔案：{filename}',
     'analysis_print.location_label': '儲存位置：{location}',

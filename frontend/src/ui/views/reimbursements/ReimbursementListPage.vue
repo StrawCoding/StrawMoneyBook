@@ -40,6 +40,12 @@
       <p v-if="exportedLocation" class="muted file-note">{{ t('common.location_prefix') }}{{ exportedLocation }}</p>
       <div v-if="exportedUrl" class="row export-open-row">
         <button class="btn" @click="openExportLink">{{ exportedActionLabel }}</button>
+        <button
+          v-if="canShareExportResult()"
+          class="btn"
+          data-testid="reimbursement-share-file-btn"
+          @click="shareExportLink"
+        >{{ t('analysis_print.share_file', '分享檔案') }}</button>
       </div>
 
       <TransitionGroup name="motion-list" tag="ul" class="list">
@@ -332,10 +338,12 @@ import {
   reimbursementReimbursedMinor,
 } from '@/ui/utils/reimbursement-item'
 import {
+  canShareExportFile,
   createCsvBlobUrl,
   openFileUrl,
   revokeBlobUrl,
   saveCsvFileToDevice,
+  shareExportFile,
   triggerDownloadFromUrl,
 } from '@/core/services/export.service'
 
@@ -650,6 +658,20 @@ async function actionExportClaimSheetCsv() {
 function actionOpenExportLink() {
   closeActionSheet()
   openExportLink()
+}
+
+function canShareExportResult() {
+  return canShareExportFile(exportedUrl.value, { filename: exportedFilename.value })
+}
+
+// No await before the share call: iOS Safari requires navigator.share inside the click gesture.
+function shareExportLink() {
+  if (!exportedUrl.value) return
+  shareExportFile(exportedUrl.value, { filename: exportedFilename.value, title: exportedFilename.value })
+    .catch((error) => {
+      if (error?.name === 'AbortError') return
+      uiStore.pushToast(String(error?.message ?? error ?? t('analysis_print.toast.export_failed')), 'error')
+    })
 }
 
 function openBatchSettle() {

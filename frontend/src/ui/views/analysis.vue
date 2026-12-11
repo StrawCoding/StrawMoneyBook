@@ -80,7 +80,7 @@
             {{ t('analysis_print.open_link') }}
           </button>
           <button
-            v-if="isNativeShareAvailable"
+            v-if="canShareExportResult()"
             type="button"
             class="btn"
             data-testid="analysis-direct-share-file-btn"
@@ -348,7 +348,6 @@
 </template>
 
 <script setup>
-import { Capacitor } from '@capacitor/core'
 import HabitatPageShell from '@/ui/components/layout/HabitatPageShell.vue'
 import PeriodChrome from '@/ui/components/layout/PeriodChrome.vue'
 import PeriodContentTransition from '@/ui/components/layout/PeriodContentTransition.vue'
@@ -374,8 +373,9 @@ import {
   getLedgerTransactionsExportData,
   openFileUrl,
   revokeBlobUrl,
+  canShareExportFile,
   savePdfFileToDevice,
-  shareFileUrl,
+  shareExportFile,
   triggerDownloadFromUrl,
 } from '@/core/services/export.service'
 import { buildAnalysisReportPdfFromElement } from '@/core/services/analysis-report-pdf.service'
@@ -901,22 +901,21 @@ function openExportLink() {
   }
 }
 
-const isNativeShareAvailable = Capacitor.isNativePlatform()
+function canShareExportResult() {
+  return canShareExportFile(exportedUrl.value, { filename: exportedFilename.value, mimeType: 'application/pdf' })
+}
 
-async function shareExportLink() {
+// No await before the share call: iOS Safari requires navigator.share inside the click gesture.
+function shareExportLink() {
   if (!exportedUrl.value) return
-  try {
-    const shared = await shareFileUrl(exportedUrl.value, {
-      filename: exportedFilename.value,
-      mimeType: 'application/pdf',
-      title: exportedFilename.value,
-    })
-    if (!shared && exportedFilename.value) {
-      triggerDownloadFromUrl(exportedUrl.value, exportedFilename.value)
-    }
-  } catch (error) {
+  shareExportFile(exportedUrl.value, {
+    filename: exportedFilename.value,
+    mimeType: 'application/pdf',
+    title: exportedFilename.value,
+  }).catch((error) => {
+    if (error?.name === 'AbortError') return
     uiStore.pushToast(String(error?.message ?? error ?? t('analysis_print.toast.export_failed')), 'error')
-  }
+  })
 }
 
 onBeforeUnmount(() => {

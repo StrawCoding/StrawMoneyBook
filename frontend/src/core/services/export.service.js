@@ -671,21 +671,33 @@ export function createExcelBlobUrl(xmlText) {
 
 export function createCsvBlobUrl(csvText) {
   const blob = new Blob([`\ufeff${csvText}`], { type: 'text/csv;charset=utf-8' })
-  return URL.createObjectURL(blob)
+  return registerExportBlobUrl(blob)
+}
+
+// Blob URLs created for exports keep their Blob here so web share can read the file
+// synchronously. iOS Safari only allows navigator.share inside the user gesture, so
+// nothing may be awaited before the share call.
+const exportBlobByUrl = new Map()
+
+function registerExportBlobUrl(blob) {
+  const url = URL.createObjectURL(blob)
+  exportBlobByUrl.set(url, blob)
+  return url
 }
 
 export function createHtmlBlobUrl(htmlText) {
   const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' })
-  return URL.createObjectURL(blob)
+  return registerExportBlobUrl(blob)
 }
 
 export function createPdfBlobUrl(pdfData) {
   const blob = pdfData instanceof Blob ? pdfData : new Blob([pdfData], { type: 'application/pdf' })
-  return URL.createObjectURL(blob)
+  return registerExportBlobUrl(blob)
 }
 
 export function revokeBlobUrl(url) {
   if (!url) return
+  exportBlobByUrl.delete(url)
   URL.revokeObjectURL(url)
 }
 
@@ -699,30 +711,52 @@ export function triggerDownloadFromUrl(url, filename) {
   anchor.remove()
 }
 
-/**
- * Share an exported file through the OS share sheet (ACTION_SEND on Android).
- * Returns true when the share sheet was launched. On web, falls back to the
- * Web Share API when files are supported; otherwise returns false.
- */
-export async function shareFileUrl(url, { filename = '', mimeType = 'application/pdf', title = '' } = {}) {
+function resolveExportMimeType(filename, mimeType) {
+  if (mimeType) return mimeType
+  const ext = String(filename ?? '').toLowerCase().split('.').pop()
+  if (ext === 'pdf') return 'application/pdf'
+  if (ext === 'csv') return 'text/csv'
+  return 'application/octet-stream'
+}
+
+function buildWebShareFile(url, filename, mimeType) {
+  const blob = exportBlobByUrl.get(String(url ?? '').trim())
+  if (!blob || typeof File !== 'function') return null
+  return new File([blob], filename || 'export', { type: mimeType })
+}
+
+/** Synchronous check: can this export result be shared right now? */
+export function canShareExportFile(url, { filename = '', mimeType = '' } = {}) {
   const target = String(url ?? '').trim()
   if (!target) return false
+  if (Capacitor.isNativePlatform()) {
+    return !target.startsWith('blob:') && !target.startsWith('data:')
+  }
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false
+  if (typeof navigator.canShare !== 'function') return false
+  const file = buildWebShareFile(target, filename, resolveExportMimeType(filename, mimeType))
+  return Boolean(file) && navigator.canShare({ files: [file] })
+}
+
+/**
+ * Share an exported file through the OS share sheet. Native uses ACTION_SEND via
+ * FileShare; web uses navigator.share with the file. Call directly from the click
+ * handler: the web branch must not await anything before navigator.share.
+ * Resolves true when shared; rejects with AbortError when the user cancels.
+ */
+export function shareExportFile(url, { filename = '', mimeType = '', title = '' } = {}) {
+  const target = String(url ?? '').trim()
+  const type = resolveExportMimeType(filename, mimeType)
+  const shareTitle = title || filename
 
   if (Capacitor.isNativePlatform()) {
-    if (target.startsWith('blob:') || target.startsWith('data:')) return false
-    await FileShare.shareFile({ uri: target, mimeType, title: title || filename })
-    return true
+    if (!target || target.startsWith('blob:') || target.startsWith('data:')) return Promise.resolve(false)
+    return FileShare.shareFile({ uri: target, mimeType: type, title: shareTitle }).then(() => true)
   }
 
-  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' || typeof File !== 'function') {
-    return false
-  }
-  const response = await fetch(target)
-  const blob = await response.blob()
-  const file = new File([blob], filename || 'export', { type: mimeType })
-  if (typeof navigator.canShare === 'function' && !navigator.canShare({ files: [file] })) return false
-  await navigator.share({ files: [file], title: title || filename })
-  return true
+  const file = buildWebShareFile(target, filename, type)
+  if (!file || !canShareExportFile(target, { filename, mimeType: type })) return Promise.resolve(false)
+  return navigator.share({ files: [file], title: shareTitle }).then(() => true)
 }
 
 export function openFileUrl(url) {
