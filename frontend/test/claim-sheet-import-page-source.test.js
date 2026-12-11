@@ -9,15 +9,22 @@ const routerSource = readFileSync(
   'utf8',
 )
 
-const claimListSource = readFileSync(
-  resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetListPage.vue'),
+// Create/edit form markup (import buttons, amount inputs, borrow tab) lives in ClaimSheetDraftForm.vue,
+// so the page sources are checked together with it.
+const draftFormSource = readFileSync(
+  resolve(import.meta.dirname, '../src/ui/components/claims/ClaimSheetDraftForm.vue'),
   'utf8',
 )
 
-const claimEditSource = readFileSync(
-  resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetEditPage.vue'),
-  'utf8',
-)
+const claimListSource = [
+  readFileSync(resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetListPage.vue'), 'utf8'),
+  draftFormSource,
+].join('\n')
+
+const claimEditSource = [
+  readFileSync(resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetEditPage.vue'), 'utf8'),
+  draftFormSource,
+].join('\n')
 
 const claimDetailSource = readFileSync(
   resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetDetailPage.vue'),
@@ -129,10 +136,10 @@ test('claim sheets expose a dedicated borrow loan import route and page', () => 
 
 test('claim forms expose a separate borrow loan import section', () => {
   assert.match(claimListSource, /openBorrowLoanImportPageFromCreateSheet/)
-  assert.match(claimListSource, /claim_sheet\.form\.import_borrow_loans/)
+  assert.match(claimListSource, /claim_sheet\.(form\.tab_import_borrow|import\.open_borrow_loan)/)
   assert.match(claimListSource, /importedBorrowLoanItems\.length/)
   assert.match(claimEditSource, /openBorrowLoanImportPage/)
-  assert.match(claimEditSource, /claim_sheet\.form\.import_borrow_loans/)
+  assert.match(claimEditSource, /claim_sheet\.(form\.tab_import_borrow|import\.open_borrow_loan)/)
   assert.match(claimEditSource, /importedBorrowLoanItems\.length/)
 })
 

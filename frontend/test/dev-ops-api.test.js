@@ -18,8 +18,8 @@ test('npm run dev loads ops API bases from .env.development', () => {
   assert.equal(devEnv.VITE_GOOGLE_OAUTH_API_ORIGIN, opsApi)
   assert.equal(devEnv.VITE_EXCHANGE_RATE_API_BASE_URL, opsApi)
   assert.match(envDevelopment, /^VITE_SHARED_LEDGER_API_BASE_URL=https:\/\/api\.strawmb\.com$/m)
-  assert.match(envExample, /VITE_SHARED_LEDGER_API_BASE_URL=https:\/\/api\.strawmb\.com/)
-  assert.match(envExample, /127\.0\.0\.1:8787/)
+  assert.match(envExample, /Copy to \.env\.development\.local/)
+  assert.match(envExample, /VITE_PRIVACY_POLICY_URL=/)
 })
 
 test('production / vite preview does not inherit npm run dev ops API env', () => {

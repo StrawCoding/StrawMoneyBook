@@ -22,7 +22,7 @@ test('assets page lists securities before credit in vault drill-down', () => {
   const creditAt = assetsSource.indexOf('data-testid="assets-credit-entry"')
   assert.ok(securitiesAt < creditAt)
   assert.match(assetsSource, /vault-drill-list/)
-  assert.match(assetsSource, /summary-total/)
+  assert.match(assetsSource, /assets-total-strip/)
 })
 
 test('assets and management exclude credit accounts from mother categories', () => {

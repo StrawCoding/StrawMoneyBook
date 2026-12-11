@@ -72,8 +72,9 @@ test('claim sheet edit handoff waits for an active ledger before clearing the ed
   assert.match(claimListSource, /if \(!String\(route\.query\.edit \?\? ''\)\.trim\(\) && !isEditingCreateForm\.value && !isCreateOpen\.value\) \{\s+resetCreateForm\(\)\s+\}/)
 })
 
-test('claim sheet completion returns home after success', () => {
-  assert.match(claimListSource, /await router\.replace\(\{ name: 'home' \}\)/)
+test('claim sheet payment recording reloads the detail page after success', () => {
+  // Payment is recorded on ClaimSheetDetailPage (commit e8397a1c), which reloads in place.
+  assert.match(claimDetailSource, /async function onPaymentRecorded\(\) \{\s*await loadDetail\(\)/)
 })
 
 test('claim sheet pdf service renders html into paged pdf output', () => {

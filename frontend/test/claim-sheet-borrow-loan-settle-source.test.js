@@ -51,7 +51,9 @@ test('loan repayment supports idempotent claim settlement keys', () => {
 })
 
 test('claim completion dialog excludes borrow_loan amounts from cash preview', () => {
-  assert.match(claimSheetListSource, /completeBorrowLoanMinor/)
-  assert.match(claimSheetListSource, /- completeBorrowLoanMinor\.value/)
-  assert.match(claimSheetListSource, /\|\| completeBorrowLoanMinor\.value > 0/)
+  // Completion preview moved from ClaimSheetListPage into ClaimSheetRecordPaymentSheet.vue.
+  const paymentSheetSource = readFileSync(resolve(import.meta.dirname, '../src/ui/components/claims/ClaimSheetRecordPaymentSheet.vue'), 'utf8')
+  assert.match(paymentSheetSource, /completeBorrowLoanMinor/)
+  assert.match(paymentSheetSource, /- completeBorrowLoanMinor\.value/)
+  assert.match(paymentSheetSource, /\|\| completeBorrowLoanMinor\.value > 0/)
 })

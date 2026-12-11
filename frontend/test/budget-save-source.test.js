@@ -7,10 +7,11 @@ const budgetingSource = readFileSync(
   resolve(import.meta.dirname, '../src/ui/views/budgeting.vue'),
   'utf8',
 )
-const homeBudgetSummarySource = readFileSync(
-  resolve(import.meta.dirname, '../src/ui/components/home/HomeBudgetSummaryCard.vue'),
-  'utf8',
-)
+// Reserved-amount math moved from the card into useHomeBudgetSummaryMetrics; check both.
+const homeBudgetSummarySource = [
+  '../src/ui/components/home/HomeBudgetSummaryCard.vue',
+  '../src/ui/composables/useHomeBudgetSummaryMetrics.js',
+].map((rel) => readFileSync(resolve(import.meta.dirname, rel), 'utf8')).join('\n')
 const sheetSource = readFileSync(
   resolve(import.meta.dirname, '../src/ui/components/budget/BudgetItemSheet.vue'),
   'utf8',

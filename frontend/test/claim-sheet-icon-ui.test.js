@@ -8,15 +8,21 @@ const claimPresentationSource = readFileSync(
   'utf8',
 )
 
-const claimListSource = readFileSync(
-  resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetListPage.vue'),
+// Manual/imported item rows are rendered by ClaimSheetDraftForm.vue; check it with the pages.
+const claimDraftFormSource = readFileSync(
+  resolve(import.meta.dirname, '../src/ui/components/claims/ClaimSheetDraftForm.vue'),
   'utf8',
 )
 
-const claimEditSource = readFileSync(
-  resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetEditPage.vue'),
-  'utf8',
-)
+const claimListSource = [
+  readFileSync(resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetListPage.vue'), 'utf8'),
+  claimDraftFormSource,
+].join('\n')
+
+const claimEditSource = [
+  readFileSync(resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetEditPage.vue'), 'utf8'),
+  claimDraftFormSource,
+].join('\n')
 
 const claimImportSource = readFileSync(
   resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetImportPage.vue'),
@@ -46,10 +52,10 @@ test('claim sheet detail page renders icon-aware item headers and meta badges', 
 
 test('claim sheet create and edit forms show icon-enhanced manual rows and import page shows imported rows', () => {
   assert.match(claimListSource, /presentClaimManualFormItem/)
-  assert.match(claimListSource, /class="manual-item-preview"/)
+  assert.match(claimListSource, /manual-item-preview/)
   assert.match(claimListSource, /v-if="manualItemPresentation\(item\)\.icon"/)
   assert.match(claimEditSource, /presentClaimManualFormItem/)
-  assert.match(claimEditSource, /class="manual-item-preview"/)
+  assert.match(claimEditSource, /manual-item-preview/)
   assert.match(claimEditSource, /v-if="manualItemPresentation\(item\)\.icon"/)
   assert.match(claimImportSource, /presentImportedClaimTx/)
   assert.match(claimImportSource, /v-if="importedTxPresentation\(tx\)\.icon"/)

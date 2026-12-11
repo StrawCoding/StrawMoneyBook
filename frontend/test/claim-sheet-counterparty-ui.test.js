@@ -8,6 +8,12 @@ const claimSheetSource = readFileSync(
   'utf8',
 )
 
+// Create flow state and submit stay in ClaimSheetListPage; the input markup lives in ClaimSheetDraftForm.
+const createFlowSource = [
+  '../src/ui/views/claims/ClaimSheetListPage.vue',
+  '../src/ui/components/claims/ClaimSheetDraftForm.vue',
+].map((rel) => readFileSync(resolve(import.meta.dirname, rel), 'utf8')).join('\n')
+
 const claimDetailSource = readFileSync(
   resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetDetailPage.vue'),
   'utf8',
@@ -19,11 +25,11 @@ const paymentSheetSource = readFileSync(
 )
 
 test('claim sheet create form includes a counterparty field and passes it to the service', () => {
-  assert.match(claimSheetSource, /v-model="createForm\.counterpartyName"/)
-  assert.match(claimSheetSource, /createForm = reactive\(\{[\s\S]*editingClaimId: '',[\s\S]*counterpartyName: ''/)
-  assert.match(claimSheetSource, /createForm\.counterpartyName = ''/)
-  assert.match(claimSheetSource, /const payload = \{[\s\S]*counterpartyName: createForm\.counterpartyName/)
-  assert.match(claimSheetSource, /await createReimbursementDraft\(ledgerStore\.activeLedgerId, payload\)/)
+  assert.match(createFlowSource, /v-model="form\.counterpartyName"/)
+  assert.match(createFlowSource, /createForm = reactive\(\{[\s\S]*editingClaimId: '',[\s\S]*counterpartyName: ''/)
+  assert.match(createFlowSource, /createForm\.counterpartyName = ''/)
+  assert.match(createFlowSource, /const payload = \{[\s\S]*counterpartyName: createForm\.counterpartyName/)
+  assert.match(createFlowSource, /await createReimbursementDraft\(ledgerStore\.activeLedgerId, payload\)/)
 })
 
 test('claim sheet surfaces the counterparty in list and detail flows', () => {
