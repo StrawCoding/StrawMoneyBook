@@ -17,7 +17,7 @@
         <button class="btn" @click="exportCsv('categories')">{{ t('settings_data.export.categories_csv') }}</button>
       </div>
       <p v-if="lastExportPath" class="muted export-path">{{ t('common.export_path') }}<code>{{ lastExportPath }}</code></p>
-      <div v-if="lastCsvShare.url && canShareLastCsv()" class="row export-open-row">
+      <div v-if="lastCsvShare.url && canShareLastCsvResult" class="row export-open-row">
         <button class="btn" data-testid="data-management-share-csv-btn" @click="shareLastCsv">{{ t('analysis_print.share_file', '分享檔案') }}</button>
       </div>
     </article>
@@ -270,7 +270,7 @@
 
 <script setup>
 import HabitatPageShell from '@/ui/components/layout/HabitatPageShell.vue'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import CustomSelect from '@/ui/components/common/CustomSelect.vue'
 import { useLedgerStore } from '@/ui/stores/ledger.store'
@@ -699,9 +699,11 @@ function setLastCsvShare(url, filename) {
   lastCsvShare.value = { url: String(url ?? ''), filename: String(filename ?? '') }
 }
 
-function canShareLastCsv() {
-  return canShareExportFile(lastCsvShare.value.url, { filename: lastCsvShare.value.filename })
-}
+// Evaluated once per export result, not on every render (web share builds a File and calls canShare).
+const canShareLastCsvResult = ref(false)
+watch(lastCsvShare, ({ url, filename }) => {
+  canShareLastCsvResult.value = canShareExportFile(url, { filename })
+}, { immediate: true, deep: true })
 
 // No await before the share call: iOS Safari requires navigator.share inside the click gesture.
 function shareLastCsv() {

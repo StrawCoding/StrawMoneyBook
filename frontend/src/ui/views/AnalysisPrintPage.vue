@@ -88,7 +88,7 @@
           @click="openExportLink"
         >{{ exportedActionLabel }}</button>
         <button
-          v-if="canShareExportResult()"
+          v-if="canShareExportResult"
           class="btn"
           data-testid="analysis-export-share-file-btn"
           @click="shareExportLink"
@@ -530,9 +530,11 @@ function openExportLink() {
   }
 }
 
-function canShareExportResult() {
-  return canShareExportFile(exportedUrl.value, { filename: exportedFilename.value })
-}
+// Evaluated once per export result, not on every render (web share builds a File and calls canShare).
+const canShareExportResult = ref(false)
+watch([exportedUrl, exportedFilename], ([url, name]) => {
+  canShareExportResult.value = canShareExportFile(url, { filename: name })
+}, { immediate: true })
 
 // No await before the share call: iOS Safari requires navigator.share inside the click gesture.
 function shareExportLink() {
