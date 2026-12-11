@@ -32,26 +32,28 @@ public class FileSharePlugin extends Plugin {
             return;
         }
 
-        Uri targetUri = resolveContentUri(rawUri);
-        if (targetUri == null) {
-            call.reject("無法解析檔案 URI");
-            return;
-        }
-
-        String mimeType = resolveMimeType(targetUri, normalize(call.getString("mimeType")));
-        String title = normalize(call.getString("title"));
-        if (title.isEmpty()) {
-            title = "分享檔案";
-        }
-
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType(mimeType);
-        send.putExtra(Intent.EXTRA_STREAM, targetUri);
-        send.putExtra(Intent.EXTRA_SUBJECT, title);
-        send.setClipData(ClipData.newRawUri(title, targetUri));
-        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
+        // Everything below is inside the try: an exception thrown outside it (e.g. FileProvider
+        // rejecting a path) escapes the plugin method and can take the whole app down.
         try {
+            Uri targetUri = resolveContentUri(rawUri);
+            if (targetUri == null) {
+                call.reject("無法解析檔案 URI");
+                return;
+            }
+
+            String mimeType = resolveMimeType(targetUri, normalize(call.getString("mimeType")));
+            String title = normalize(call.getString("title"));
+            if (title.isEmpty()) {
+                title = "分享檔案";
+            }
+
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType(mimeType);
+            send.putExtra(Intent.EXTRA_STREAM, targetUri);
+            send.putExtra(Intent.EXTRA_SUBJECT, title);
+            send.setClipData(ClipData.newRawUri(title, targetUri));
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
             Intent chooser = Intent.createChooser(send, title);
             chooser.setClipData(ClipData.newRawUri(title, targetUri));
             chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
