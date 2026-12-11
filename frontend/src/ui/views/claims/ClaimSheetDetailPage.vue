@@ -442,6 +442,8 @@ async function exportClaim() {
     }
 
     exportedUrl.value = createPdfBlobUrl(pdfFile.blob)
+    // Web: download the PDF right away; sharing then uses this same file.
+    triggerDownloadFromUrl(exportedUrl.value, pdfFile.filename)
     uiStore.pushToast(t('claim_sheet.toast.exported'))
   } catch (error) {
     uiStore.pushToast(error.message ?? t('claim_sheet.toast.export_failed'), 'error')
