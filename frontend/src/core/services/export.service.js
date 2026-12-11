@@ -11,6 +11,7 @@ import {
 } from '@/core/domain/refund-match-sql.js'
 
 const FileOpener = registerPlugin('FileOpener')
+const FileShare = registerPlugin('FileShare')
 const EXPORT_ROOT_DIR = 'StrawMoneyBook'
 
 const LEDGER_TABLES = [
@@ -696,6 +697,32 @@ export function triggerDownloadFromUrl(url, filename) {
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
+}
+
+/**
+ * Share an exported file through the OS share sheet (ACTION_SEND on Android).
+ * Returns true when the share sheet was launched. On web, falls back to the
+ * Web Share API when files are supported; otherwise returns false.
+ */
+export async function shareFileUrl(url, { filename = '', mimeType = 'application/pdf', title = '' } = {}) {
+  const target = String(url ?? '').trim()
+  if (!target) return false
+
+  if (Capacitor.isNativePlatform()) {
+    if (target.startsWith('blob:') || target.startsWith('data:')) return false
+    await FileShare.shareFile({ uri: target, mimeType, title: title || filename })
+    return true
+  }
+
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' || typeof File !== 'function') {
+    return false
+  }
+  const response = await fetch(target)
+  const blob = await response.blob()
+  const file = new File([blob], filename || 'export', { type: mimeType })
+  if (typeof navigator.canShare === 'function' && !navigator.canShare({ files: [file] })) return false
+  await navigator.share({ files: [file], title: title || filename })
+  return true
 }
 
 export function openFileUrl(url) {

@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         registerPlugin(BankAutomationPlugin.class);
         registerPlugin(CarrierAutomationPlugin.class);
         registerPlugin(FileOpenerPlugin.class);
+        registerPlugin(FileSharePlugin.class);
         registerPlugin(GoogleIdentityPlugin.class);
         registerPlugin(HomeWidgetPlugin.class);
         registerPlugin(com.strawcoding.strawmoneybook.wear.WearCompanionPlugin.class);

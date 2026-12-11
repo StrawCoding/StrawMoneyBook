@@ -79,6 +79,15 @@
           >
             {{ t('analysis_print.open_link') }}
           </button>
+          <button
+            v-if="isNativeShareAvailable"
+            type="button"
+            class="btn"
+            data-testid="analysis-direct-share-file-btn"
+            @click="shareExportLink"
+          >
+            {{ t('analysis_print.share_file', '分享檔案') }}
+          </button>
         </div>
         <p
           v-if="lastExportError"
@@ -366,6 +375,7 @@ import {
   openFileUrl,
   revokeBlobUrl,
   savePdfFileToDevice,
+  shareFileUrl,
   triggerDownloadFromUrl,
 } from '@/core/services/export.service'
 import { buildAnalysisReportPdfFromElement } from '@/core/services/analysis-report-pdf.service'
@@ -888,6 +898,24 @@ function openExportLink() {
   const opened = openFileUrl(exportedUrl.value)
   if (!opened && exportedFilename.value) {
     triggerDownloadFromUrl(exportedUrl.value, exportedFilename.value)
+  }
+}
+
+const isNativeShareAvailable = Capacitor.isNativePlatform()
+
+async function shareExportLink() {
+  if (!exportedUrl.value) return
+  try {
+    const shared = await shareFileUrl(exportedUrl.value, {
+      filename: exportedFilename.value,
+      mimeType: 'application/pdf',
+      title: exportedFilename.value,
+    })
+    if (!shared && exportedFilename.value) {
+      triggerDownloadFromUrl(exportedUrl.value, exportedFilename.value)
+    }
+  } catch (error) {
+    uiStore.pushToast(String(error?.message ?? error ?? t('analysis_print.toast.export_failed')), 'error')
   }
 }
 
