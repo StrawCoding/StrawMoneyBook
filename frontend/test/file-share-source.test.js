@@ -69,3 +69,11 @@ test('every PDF/CSV export result surface offers the shared share action', () =>
     assert.match(source, /shareExportFile\(/, `${rel} must call shareExportFile`)
   }
 })
+
+test('analysis toolbar export opens a format menu instead of assuming PDF', () => {
+  const view = read('src/ui/views/analysis.vue')
+  assert.match(view, /data-testid="analysis-export-menu-pdf"/)
+  assert.match(view, /data-testid="analysis-export-menu-csv"/)
+  assert.match(view, /@click="toggleExportMenu"/)
+  assert.doesNotMatch(view, /data-testid="analysis-export-direct-btn"[\s\S]{0,300}@click="exportPdfDirect"/)
+})

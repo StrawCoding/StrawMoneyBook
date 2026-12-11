@@ -11,18 +11,37 @@
   >
     <template #toolbar>
       <div class="analysis-toolbar toolbar-cluster" data-testid="analysis-toolbar">
-        <button
-          type="button"
-          class="btn icon-btn toolbar-icon"
-          :class="{ primary: exportingPdf, busy: exportingPdf }"
-          data-testid="analysis-export-direct-btn"
-          :disabled="exportingPdf"
-          :aria-label="exportingPdf ? t('analysis_print.exporting') : t('analysis_print.export_pdf')"
-          :title="exportingPdf ? t('analysis_print.exporting') : t('analysis_print.export_pdf')"
-          @click="exportPdfDirect"
-        >
-          <font-awesome-icon icon="fa-solid fa-file-invoice-dollar" />
-        </button>
+        <div class="export-menu-wrap">
+          <button
+            type="button"
+            class="btn icon-btn toolbar-icon"
+            :class="{ primary: exportingPdf || exportMenuOpen, busy: exportingPdf }"
+            data-testid="analysis-export-direct-btn"
+            :disabled="exportingPdf"
+            :aria-expanded="exportMenuOpen ? 'true' : 'false'"
+            :aria-label="exportingPdf ? t('analysis_print.exporting') : t('analysis_print.export_pdf')"
+            :title="exportingPdf ? t('analysis_print.exporting') : t('analysis_print.export_pdf')"
+            @click="toggleExportMenu"
+          >
+            <font-awesome-icon icon="fa-solid fa-file-invoice-dollar" />
+          </button>
+          <div v-if="exportMenuOpen" class="export-menu" data-testid="analysis-export-menu" role="menu">
+            <button
+              type="button"
+              class="btn export-menu-item"
+              role="menuitem"
+              data-testid="analysis-export-menu-pdf"
+              @click="chooseExportFormat('pdf')"
+            >{{ t('analysis_print.export_pdf') }}</button>
+            <RouterLink
+              class="btn export-menu-item"
+              role="menuitem"
+              data-testid="analysis-export-menu-csv"
+              :to="reportPageTo"
+              @click="exportMenuOpen = false"
+            >{{ t('analysis_print.export_csv') }}</RouterLink>
+          </div>
+        </div>
         <RouterLink
           class="btn icon-btn toolbar-icon"
           data-testid="analysis-print-link"
@@ -818,6 +837,18 @@ function buildExportOptions() {
   }
 }
 
+// The toolbar export no longer assumes PDF: it opens a format menu (PDF exports here, CSV opens /analysis/print).
+const exportMenuOpen = ref(false)
+
+function toggleExportMenu() {
+  exportMenuOpen.value = !exportMenuOpen.value
+}
+
+function chooseExportFormat(format) {
+  exportMenuOpen.value = false
+  if (format === 'pdf') void exportPdfDirect()
+}
+
 async function exportPdfDirect() {
   const ledgerId = ledgerStore.activeLedgerId
   if (!ledgerId) {
@@ -977,6 +1008,32 @@ onBeforeUnmount(() => {
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
+}
+
+.export-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.export-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.export-menu-item {
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
 }
 
 .toolbar-icon.primary,
