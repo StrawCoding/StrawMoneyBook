@@ -118,11 +118,24 @@ export function syncOfficialSiteAppUpdateFiles({
   write(webManifestPath, manifest)
   write(webPlayPath, playApi)
 
+  // All StrawMoneyBook products ship one version: the official site package.json follows the app version.
+  const webPackagePath = resolve(webRoot, 'package.json')
+  let webPackageVersionSynced = false
+  if (exists(webPackagePath)) {
+    const webPackage = read(webPackagePath)
+    if (String(webPackage?.version ?? '') !== latestVersion) {
+      write(webPackagePath, { ...webPackage, version: latestVersion })
+      webPackageVersionSynced = true
+    }
+  }
+
   return {
     webRoot,
     latestVersion,
     webManifestPath,
     webPlayPath,
+    webPackagePath,
+    webPackageVersionSynced,
     manifest,
     playApi,
   }
@@ -145,8 +158,8 @@ function main() {
 
   const webRoot = result.webRoot
   runGit(webRoot, ['checkout', 'main'], { allowFailure: true })
-  runGit(webRoot, ['add', 'public/app-update.json', 'public/api/app-update/play'])
-  const status = runGit(webRoot, ['status', '--porcelain', '--', 'public/app-update.json', 'public/api/app-update/play'])
+  runGit(webRoot, ['add', 'package.json', 'public/app-update.json', 'public/api/app-update/play'])
+  const status = runGit(webRoot, ['status', '--porcelain', '--', 'package.json', 'public/app-update.json', 'public/api/app-update/play'])
   if (!String(status.stdout || '').trim()) {
     console.log('[sync-official-site-app-update] web repo already up to date; skip commit')
     return

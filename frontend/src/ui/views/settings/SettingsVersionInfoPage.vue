@@ -15,7 +15,7 @@
         </small>
         <strong>{{ version }}</strong>
       </div>
-      <div class="detail-row">
+      <div v-if="isGooglePlayUi" class="detail-row">
         <small class="muted version-label">
           <font-awesome-icon icon="fa-solid fa-circle-info" class="version-icon" />
           <span>{{ t('settings_version.latest_version') }}</span>
@@ -24,10 +24,10 @@
       </div>
       <p v-if="updateMessage" class="muted update-message">{{ updateMessage }}</p>
       <div class="actions">
-        <button class="btn" :class="{ busy: checkingUpdate }" @click="checkUpdate">
+        <button v-if="isGooglePlayUi" class="btn" :class="{ busy: checkingUpdate }" @click="checkUpdate">
           {{ checkingUpdate ? t('settings_version.checking') : t('settings_version.check_update') }}
         </button>
-        <button class="btn primary" @click="openGooglePlay">
+        <button v-if="isGooglePlayUi" class="btn primary" @click="openGooglePlay">
           {{ t('settings_version.google_play') }}
         </button>
         <RouterLink class="btn" to="/settings/developer-debug">{{ t('settings_version.developer') }}</RouterLink>
@@ -44,6 +44,9 @@ import appPackage from '../../../../package.json'
 import { useI18n } from '@/ui/services/i18n.service'
 import { useUiStore } from '@/ui/stores/ui.store'
 import { checkForAppUpdate, getGooglePlayAppUrl, openGooglePlayStore } from '@/ui/services/app-update.service'
+import { isGooglePlayUiAvailable } from '@/ui/utils/google-play-availability'
+
+const isGooglePlayUi = isGooglePlayUiAvailable()
 
 const { t } = useI18n()
 const uiStore = useUiStore()
@@ -98,6 +101,7 @@ function openGooglePlay() {
 }
 
 onMounted(() => {
+  if (!isGooglePlayUi) return
   void checkUpdate({ silent: true })
 })
 </script>

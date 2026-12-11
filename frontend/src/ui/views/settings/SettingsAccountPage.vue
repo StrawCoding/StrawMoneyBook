@@ -610,6 +610,7 @@ import HabitatPageShell from '@/ui/components/layout/HabitatPageShell.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { appDownloadUrl } from '@/ui/utils/google-play-availability'
 import { useI18n } from '@/ui/services/i18n.service'
 import { goBackOrFallback } from '@/ui/services/navigation-back.service'
 import { useUiStore } from '@/ui/stores/ui.store'
@@ -715,7 +716,6 @@ let googleChallengeRequest = null
 const MAX_AVATAR_SIDE_PX = 320
 const MAX_AVATAR_FILE_BYTES = 5 * 1024 * 1024
 const MAX_AVATAR_DATA_URL_LENGTH = 5 * 1024 * 1024
-const APP_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=com.strawcoding.strawmoneybook'
 const REFERRAL_CODE_PATTERN = /(^|[^A-Z0-9])([A-Z0-9]{8})(?=$|[^A-Z0-9])/i
 const GOOGLE_CHALLENGE_REUSE_BUFFER_MS = 60_000
 
@@ -1455,7 +1455,7 @@ async function copyReferralCode() {
   try {
     await navigator.clipboard.writeText([
       `邀請碼：${code}`,
-      APP_DOWNLOAD_URL,
+      appDownloadUrl(),
     ].join('\n'))
     uiStore.pushToast(t('settings_account.toast.code_copied', '邀請碼已複製'))
   } catch {

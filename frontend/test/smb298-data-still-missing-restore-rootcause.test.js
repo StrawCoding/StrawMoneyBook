@@ -169,3 +169,26 @@ test('smb298: syncOfficialSiteAppUpdateFiles writes web public manifests', () =>
   assert.equal(writes.get('/tmp/smb298-web-fake/public/api/app-update/play').version, '9.9.9')
   assert.equal(writes.get('/tmp/smb298-web-fake/public/api/app-update/play').latestVersion, '9.9.9')
 })
+
+test('official site package.json version follows the app version (one version across products)', () => {
+  const writes = new Map()
+  const files = new Map([
+    [resolve(frontendRoot, 'package.json'), JSON.stringify({ version: '9.9.9' })],
+    [resolve(frontendRoot, 'public/app-update.json'), JSON.stringify({ latestVersion: '9.9.9', playUrl: '', message: '' })],
+    ['/tmp/smb298-web-fake/package.json', JSON.stringify({ name: 'strawmoneybookweb', version: '0.0.0' })],
+  ])
+  const result = syncOfficialSiteAppUpdateFiles({
+    frontendRoot,
+    webRoot: '/tmp/smb298-web-fake',
+    exists: (path) => files.has(path) || path === '/tmp/smb298-web-fake',
+    read: (path) => JSON.parse(files.get(path)),
+    mkdir: () => {},
+    write: (path, value) => {
+      writes.set(path, value)
+      files.set(path, JSON.stringify(value))
+    },
+  })
+  assert.equal(result.webPackageVersionSynced, true)
+  assert.equal(writes.get('/tmp/smb298-web-fake/package.json').version, '9.9.9')
+  assert.equal(writes.get('/tmp/smb298-web-fake/package.json').name, 'strawmoneybookweb')
+})

@@ -8,7 +8,7 @@
   >
 
     <article class="card panel">
-      <p class="muted subtitle">{{ t('membership_page.subtitle') }}</p>
+      <p class="muted subtitle">{{ isGooglePlayUi ? t('membership_page.subtitle') : t('membership_page.subtitle_web') }}</p>
       <div v-if="showTrialNote" class="trial-note">
         <strong>{{ t('membership_page.first_trial_title', '第一次使用付費會員 3 天免費') }}</strong>
         <p class="muted subtitle">
@@ -66,7 +66,7 @@
       </div>
     </article>
 
-    <article class="card panel">
+    <article v-if="isGooglePlayUi" class="card panel">
       <h3>{{ t('membership_page.google_play.title') }}</h3>
       <p class="muted subtitle">{{ t('membership_page.google_play.desc') }}</p>
       <div class="plans-wrap">
@@ -98,6 +98,7 @@ import HabitatPageShell from '@/ui/components/layout/HabitatPageShell.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from '@/ui/services/i18n.service'
+import { isGooglePlayUiAvailable } from '@/ui/utils/google-play-availability'
 import { useUiStore } from '@/ui/stores/ui.store'
 import { getSharedLedgerSession, refreshSharedLedgerSession } from '@/services/shared-ledger/backend'
 import {
@@ -122,6 +123,7 @@ const restoring = ref(false)
 const openingManage = ref(false)
 const redeeming = ref(false)
 const redeemCode = ref('')
+const isGooglePlayUi = isGooglePlayUiAvailable()
 const priceDisplay = ref(getMembershipProductDisplaySnapshot())
 const playStoreSupported = ref(true)
 
@@ -280,6 +282,8 @@ async function refreshMembershipState(reason) {
 }
 
 async function loadProductPrices() {
+  // Play subscriptions exist only in the Android app; web never queries Play billing.
+  if (!isGooglePlayUi) return
   try {
     playStoreSupported.value = await isGooglePlayMembershipSupported({ forceRefresh: true })
   } catch (error) {

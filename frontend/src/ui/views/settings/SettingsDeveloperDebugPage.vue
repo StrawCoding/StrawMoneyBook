@@ -8,7 +8,7 @@
   >
 
     <article class="card panel">
-      <p class="muted subtitle">{{ t('debug_page.subtitle') }}</p>
+      <p class="muted subtitle">{{ isGooglePlayUi ? t('debug_page.subtitle') : t('debug_page.subtitle_web') }}</p>
 
       <article class="debug-toggle-card" data-testid="bank-sync-debug-toggle">
         <button
@@ -73,12 +73,13 @@
           <small class="muted">{{ t('debug_page.key.last_sync_status') }}</small>
           <strong>{{ snapshot.lastSyncStatus || '-' }}</strong>
         </div>
-        <div class="detail-row">
+        <div v-if="isGooglePlayUi" class="detail-row">
           <small class="muted">{{ t('debug_page.key.play_supported') }}</small>
           <strong>{{ String(playSupported) }}</strong>
         </div>
       </div>
 
+      <template v-if="isGooglePlayUi">
       <hr class="divider" />
 
       <div class="trace-header">
@@ -102,6 +103,8 @@
           </div>
         </article>
       </div>
+
+      </template>
 
       <hr class="divider" />
 
@@ -238,6 +241,7 @@
 <script setup>
 import HabitatPageShell from '@/ui/components/layout/HabitatPageShell.vue'
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { isGooglePlayUiAvailable } from '@/ui/utils/google-play-availability'
 import { RouterLink } from 'vue-router'
 import { downloadJsonFile, saveJsonFileToDevice } from '@/core/services/export.service'
 import { useI18n } from '@/ui/services/i18n.service'
@@ -277,6 +281,7 @@ const { t } = useI18n()
 const loading = ref(false)
 const exporting = ref(false)
 const lastExportLocation = ref('')
+const isGooglePlayUi = isGooglePlayUiAvailable()
 const playSupported = ref(false)
 const playCalls = ref(getGooglePlayCallTraceSnapshot())
 const txFailures = ref(getTransactionFailureTraceSnapshot())
@@ -397,7 +402,9 @@ async function refresh() {
   if (loading.value) return
   loading.value = true
   try {
-    playSupported.value = await isGooglePlayMembershipSupported({ forceRefresh: true })
+    if (isGooglePlayUi) {
+      playSupported.value = await isGooglePlayMembershipSupported({ forceRefresh: true })
+    }
     const next = await syncMembershipEntitlements('debug_page_refresh')
     patchSnapshot(next)
   } finally {

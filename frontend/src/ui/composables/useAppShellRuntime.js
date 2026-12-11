@@ -4,6 +4,7 @@ import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { flushDeferredScrollRestore } from '@/ui/services/route-scroll.service'
 import { checkForAppUpdate, openGooglePlayStore } from '@/ui/services/app-update.service'
+import { isGooglePlayUiAvailable } from '@/ui/utils/google-play-availability'
 import { EMPTY_LEDGER_RESTORE_HINT_EVENT } from '@/core/services/empty-ledger-restore-hint.service'
 import { initGoogleAuth, getAccessToken } from '@/services/einvoice/auth'
 import { goBackOrFallback, resolveBackAnchorFallback } from '@/ui/services/navigation-back.service'
@@ -62,6 +63,8 @@ export function useAppShellRuntime({ t, uiStore }) {
   }
 
   async function checkAppUpdate(options = {}) {
+    // Play update prompts exist only in the Android app; web never checks or shows them.
+    if (!isGooglePlayUiAvailable()) return
     if (updateChecking) return
     updateChecking = true
     try {

@@ -144,7 +144,7 @@ export default defineConfig(({ command, mode }) => {
       manifest: false,
       includeManifestIcons: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2,wasm,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2,wasm,webmanifest,webp}'],
         globIgnores: ['**/sw.js', '**/workbox-*.js'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
