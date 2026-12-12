@@ -614,7 +614,8 @@ async function startWebOAuthRedirect(req, res) {
       purpose: GOOGLE_WEB_OAUTH_STATE_PURPOSE,
       ttlMs: GOOGLE_WEB_OAUTH_STATE_MAX_AGE_SEC * 1000,
     })
-  } catch {
+  } catch (dbgErr) {
+    console.error('DBG_NONCE_CI', dbgErr && (dbgErr.stack || dbgErr))
     sendError(res, 503, 'oauth_state_unavailable', 'Google authorization is temporarily unavailable', EXCHANGE_ERROR_NUMBER.EXCHANGE_REQUEST_FAILED)
     return
   }
