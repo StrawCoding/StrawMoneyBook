@@ -1,5 +1,7 @@
 # Pending Release Notes
 
+- StrawMB iOS 新增 SideStore 來源 `frontend/public/sidestore.json`（來源網址 `https://raw.githubusercontent.com/StrawCoding/StrawMoneyBook/main/frontend/public/sidestore.json`）；v* tag 時 `ios-ipa.yml` 會把未簽章 IPA 附到 GitHub Release，來源檔的下載網址指向該資產，版本隨 `sync:app-update-manifest` 自動更新。
+
 ---
 
 ## v1.7.5

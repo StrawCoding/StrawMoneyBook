@@ -1,0 +1,38 @@
+{
+  "name": "StrawMoneyBook",
+  "identifier": "com.strawcoding.strawmoneybook.source",
+  "subtitle": "StrawCoding 的 SideStore 來源",
+  "description": "StrawMoneyBook iOS 版（未簽章 IPA，需由 SideStore 在裝置上簽署安裝）。",
+  "iconURL": "https://raw.githubusercontent.com/StrawCoding/StrawMoneyBook/main/frontend/src/ui/assets/logo-icon.png",
+  "website": "https://www.strawmb.com",
+  "apps": [
+    {
+      "name": "StrawMoneyBook",
+      "bundleIdentifier": "com.strawcoding.strawmoneybook",
+      "developerName": "StrawCoding",
+      "subtitle": "記帳",
+      "localizedDescription": "個人記帳 App。收支、預算、資產、分析與共同帳本。",
+      "iconURL": "https://raw.githubusercontent.com/StrawCoding/StrawMoneyBook/main/frontend/src/ui/assets/logo-icon.png",
+      "tintColor": "#3A3A3C",
+      "category": "finance",
+      "version": "1.7.5",
+      "versionDate": "2026-12-12T14:39:28.980Z",
+      "versionDescription": "StrawMoneyBook 1.7.5",
+      "downloadURL": "https://github.com/StrawCoding/StrawMoneyBook/releases/download/v1.7.5/StrawMoneyBook-1.7.5-unsigned.ipa",
+      "size": 5728561,
+      "minOSVersion": "15.0",
+      "screenshotURLs": [],
+      "versions": [
+        {
+          "version": "1.7.5",
+          "date": "2026-12-12T14:39:28.980Z",
+          "localizedDescription": "StrawMoneyBook 1.7.5",
+          "downloadURL": "https://github.com/StrawCoding/StrawMoneyBook/releases/download/v1.7.5/StrawMoneyBook-1.7.5-unsigned.ipa",
+          "size": 5728561,
+          "minOSVersion": "15.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}

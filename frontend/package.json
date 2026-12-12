@@ -8,7 +8,7 @@
   },
   "scripts": {
     "postinstall": "node scripts/patch-capacitor-sqlite-plugin.mjs && node scripts/patch-android-flatdir-warning.mjs",
-    "sync:app-update-manifest": "node scripts/sync-app-update-manifest.mjs",
+    "sync:app-update-manifest": "node scripts/sync-app-update-manifest.mjs && node scripts/sync-sidestore-source.mjs",
     "sync:official-site-app-update": "node scripts/sync-official-site-app-update.mjs",
     "sync:official-site-app-update:push": "node scripts/sync-official-site-app-update.mjs --commit-push",
     "sync:official-site-web-app": "node scripts/sync-official-site-web-app.mjs",
