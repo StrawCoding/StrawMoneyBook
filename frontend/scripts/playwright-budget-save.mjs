@@ -131,7 +131,7 @@ async function assertBudgetPageReady() {
   for (let attempt = 0; attempt < 80; attempt += 1) {
     const state = await evalPage(`() => ({
       path: window.location.pathname,
-      hasBudgetTitle: Boolean(document.querySelector('.page-title')),
+      hasBudgetTitle: Boolean(document.querySelector('.page-title, .habitat-page-title')),
       hasBudgetSavePanel: Boolean(document.querySelector('.budget-save-panel')),
       hasAddContainer: [...document.querySelectorAll('button')].some((button) => /Add Shared Budget Pool|新增共同預算池|共同予算プール/u.test(button.textContent ?? '')),
       hasBottomNav: Boolean(document.querySelector('[data-testid=bottom-nav]')),
@@ -145,7 +145,7 @@ async function assertBudgetPageReady() {
 
   const finalState = await evalPage(`() => ({
     path: window.location.pathname,
-    hasBudgetTitle: Boolean(document.querySelector('.page-title')),
+    hasBudgetTitle: Boolean(document.querySelector('.page-title, .habitat-page-title')),
     hasBudgetSavePanel: Boolean(document.querySelector('.budget-save-panel')),
     title: document.title,
     bodyText: document.body?.innerText?.slice(0, 500) ?? '',

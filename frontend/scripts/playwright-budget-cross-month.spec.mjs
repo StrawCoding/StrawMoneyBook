@@ -109,7 +109,7 @@ async (page) => {
     for (let attempt = 0; attempt < 80; attempt += 1) {
       const ready = await page.evaluate(() => (
         window.location.pathname === '/budget/settings'
-        && Boolean(document.querySelector('.page-title'))
+        && Boolean(document.querySelector('.page-title, .habitat-page-title'))
         && [...document.querySelectorAll('button')].some((button) => /Add Shared Budget Pool|新增共同預算池|共同予算プール/u.test(button.textContent ?? ''))
       ))
       if (ready) return

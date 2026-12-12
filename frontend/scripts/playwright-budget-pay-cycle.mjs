@@ -270,7 +270,7 @@ async function assertBudgetPageReady() {
   for (let attempt = 0; attempt < 80; attempt += 1) {
     const state = await evalPage(`() => ({
       path: window.location.pathname,
-      hasTitle: Boolean(document.querySelector('.page-title')),
+      hasTitle: Boolean(document.querySelector('.page-title, .habitat-page-title')),
       hasAddItem: [...document.querySelectorAll('button')].some((button) => /Add Item|新增項目|項目を追加/u.test(button.textContent ?? '')),
       bodyText: document.body?.innerText?.slice(0, 800) ?? '',
     })`)

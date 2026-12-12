@@ -39,7 +39,7 @@ async (page) => {
   await assertNoInvalidTimeValue('payday change preserve budget item')
   await assertBodyMatches(/Next pay day|下次發薪日|次の給与日/u)
   await navigateToHome()
-  await assertBodyMatches(/Next pay day|下次發薪日|次の給与日/u)
+  await assertRangeVisible('2026-07-10', '2026-08-09')
   await assertNoInvalidTimeValue('home pay-cycle startup')
   await navigateToBudget()
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 10000 })
@@ -280,7 +280,7 @@ async (page) => {
       }
       const ready = await page.evaluate(() => (
         window.location.pathname === '/budget/settings'
-        && Boolean(document.querySelector('.page-title'))
+        && Boolean(document.querySelector('.page-title, .habitat-page-title'))
         && [...document.querySelectorAll('button')].some((button) => /Add Item|新增項目|項目を追加/u.test(button.textContent ?? ''))
       ))
       if (ready) return
@@ -298,7 +298,7 @@ async (page) => {
       const ready = await page.evaluate(() => (
         window.location.pathname === '/'
         && Boolean(document.querySelector('[data-testid=bottom-nav]'))
-        && /Next pay day|下次發薪日|次の給与日/u.test(document.body?.innerText ?? '')
+        && /Available Today|當日可用|当日利用可/u.test(document.body?.innerText ?? '')
       ))
       if (ready) {
         await triggerBudgetLifecycleRefresh()
