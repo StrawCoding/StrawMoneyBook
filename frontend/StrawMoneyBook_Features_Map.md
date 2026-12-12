@@ -3,17 +3,6 @@
 此文件整理目前 StrawMoneyBook 的主要功能、頁面、元件與資料層對應關係，方便開發與維護。
 詳細產品說明請搭配 `../StrawMoneyBook_App_Features_Detailed.md` 閱讀；專案入口與開發指令請先閱讀 `../README.md`；官方 Wiki：https://strawcoding.github.io/；in-repo 快照 `../docs/wiki/Home.md`。
 
-## UI v2（modern layout）
-
-- `src/ui/assets/css/habitat-ui.css`：以既有主題 token 建立新版預算主卡、收支卡、交易列表、分析、資產、預算、功能與設定群組的共用視覺層級；traditional layout 不切換。
-- 桌面 Web（寬度 ≥ 1000px 且 fine pointer）採左側導覽及首頁雙欄；手機／觸控裝置維持底部導覽，iOS 原生 UITabBar 與 fullscreen route 不變。
-- `src/ui/views/home.vue`：快速新增保留原記帳模式及 route，新增可視化加號；不修改 Store、Repository、資料庫或同步 API。
-- Web 不重播頁面/stack 進場動畫，保留互動與期間切換；遵循 reduced-motion。此分支需通過下列驗收才可合併。
-
-### UI v2 驗收
-
-在 frontend 安裝依賴後執行 `npm run check`、`npm run playwright:ui-layout`、`npm run playwright:i18n-surfaces`、`npm run playwright:quick-add-save` 與 `npm run playwright:bookkeeping-save`。依腳本需求啟動本機 Vite。以 320/390/768/1024/1440px、深淺色、traditional/modern、鍵盤導航、iOS Safari 滑動返回及 iOS 原生 tab bar 實機驗證；確認報表 PDF、記帳保存、帳本切換及交易分頁無回歸。未完成實機和 build 前不得標記 release-ready。
-
 ## 1. 功能總覽
 
 - 多帳本管理（切換帳本、排序、帳本設定、活動帳本上下文刷新）
