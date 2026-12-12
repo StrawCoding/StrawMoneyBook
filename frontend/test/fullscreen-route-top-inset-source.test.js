@@ -38,7 +38,7 @@ test('fullscreen hideAppChrome keeps status-bar top inset on the app shell', () 
   assert.match(appSource, /hideAppChrome/)
   assert.match(appSource, /hideBrandBar/)
   assert.match(appSource, /hideBottomNav/)
-  assert.match(appSource, /v-if="hasLedgers && !isBooting && !showGuidedFlow && !hideBottomNav"/)
+  assert.match(appSource, /v-if="useVueBottomNav && hasLedgers && !isBooting && !showGuidedFlow && !hideBottomNav"/)
   assert.match(appSource, /<header v-if="!isBooting && !showGuidedFlow && !hideBrandBar" class="top-bar"/)
 })
 

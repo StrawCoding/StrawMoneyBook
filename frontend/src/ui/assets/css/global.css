@@ -320,6 +320,14 @@ button:focus-visible,
   animation: app-boot var(--anim-slow) var(--anim-spring);
 }
 
+/* iOS 原生 UITabBar：tab 高度已併入 safe-area（--navigation-bar-height），不再額外保留 Vue 導覽列的 100px。 */
+html.native-tabbar .app-shell {
+  padding-bottom: calc(16px + var(--navigation-bar-height));
+}
+html.native-tabbar .fab {
+  bottom: calc(16px + var(--navigation-bar-height));
+}
+
 .top-bar {
   display: flex;
   align-items: center;

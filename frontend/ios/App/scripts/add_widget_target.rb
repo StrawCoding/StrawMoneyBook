@@ -10,7 +10,7 @@ ext_name = 'StrawMoneyWidget'
 
 # App 本體：entitlements + 新 Swift 檔
 app_group = project.main_group.find_subpath('App', false)
-%w[HomeWidgetPlugin.swift MainViewController.swift NativeUIPlugin.swift FileSharePlugin.swift].each do |f|
+%w[HomeWidgetPlugin.swift MainViewController.swift NativeUIPlugin.swift FileSharePlugin.swift NativeNavPlugin.swift].each do |f|
   next if app_group.files.any? { |r| r.path == f }
   app.add_file_references([app_group.new_file(f)])
 end
@@ -42,6 +42,7 @@ ext.build_configurations.each do |c|
   s['SWIFT_VERSION'] = '5.0'
   s['TARGETED_DEVICE_FAMILY'] = '1,2'
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
+  s['PRODUCT_NAME'] = '$(TARGET_NAME)'
   s['SKIP_INSTALL'] = 'YES'
   s['LD_RUNPATH_SEARCH_PATHS'] = '$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks'
   s['MARKETING_VERSION'] = '1.0'

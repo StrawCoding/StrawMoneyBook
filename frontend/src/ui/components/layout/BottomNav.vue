@@ -22,17 +22,10 @@
 import { computed } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { useI18n } from '@/ui/services/i18n.service'
+import { NAV_ITEMS } from '@/ui/components/layout/nav-items'
 
 const route = useRoute()
 const { t } = useI18n()
-
-const NAV_ITEMS = [
-  { key: 'home', to: '/', labelKey: 'nav.home', icon: 'fa-solid fa-house' },
-  { key: 'analysis', to: '/analysis', labelKey: 'nav.analysis', icon: 'fa-solid fa-chart-pie' },
-  { key: 'assets', to: '/assets', labelKey: 'nav.assets', icon: 'fa-solid fa-wallet' },
-  { key: 'features', to: '/features', labelKey: 'nav.features', icon: 'fa-solid fa-grip' },
-  { key: 'settings', to: '/settings', labelKey: 'nav.settings', icon: 'fa-solid fa-gear' },
-]
 
 const items = computed(() => NAV_ITEMS.map((item) => ({
   ...item,

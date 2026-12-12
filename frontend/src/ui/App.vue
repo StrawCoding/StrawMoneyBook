@@ -37,7 +37,7 @@
     </main>
 
     <transition name="fade-scale" appear>
-      <BottomNav v-if="hasLedgers && !isBooting && !showGuidedFlow && !hideBottomNav" />
+      <BottomNav v-if="useVueBottomNav && hasLedgers && !isBooting && !showGuidedFlow && !hideBottomNav" />
     </transition>
     <OfflineStatusBanner />
     <ToastHost />
@@ -68,9 +68,17 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useRoute, RouterLink } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
 import BottomNav from '@/ui/components/layout/BottomNav.vue'
+import { NAV_ITEMS } from '@/ui/components/layout/nav-items'
+import {
+  configureNativeTabBar,
+  isNativeTabBarEnabled,
+  onNativeTabSelected,
+  setNativeTabActive,
+  setNativeTabBarVisible,
+} from '@/ui/services/native-nav.service'
 import ToastHost from '@/ui/components/common/ToastHost.vue'
 import OfflineStatusBanner from '@/ui/components/common/OfflineStatusBanner.vue'
 import AppDialog from '@/ui/components/common/AppDialog.vue'
@@ -85,6 +93,7 @@ import { useAppShellRuntime } from '@/ui/composables/useAppShellRuntime'
 import { isAppShellBooting } from '@/ui/composables/app-shell-runtime.helpers'
 
 const route = useRoute()
+const router = useRouter()
 const ledgerStore = useLedgerStore()
 const accountStore = useAccountStore()
 const uiStore = useUiStore()
@@ -108,6 +117,42 @@ const showWelcomePage = computed(() => shouldShowWelcomePage({
   routeName: route.name,
 }))
 const showGuidedFlow = computed(() => showWelcomePage.value || route.name === 'post-setup-intro')
+// iOS：導覽列改用原生 UITabBar（Apple 原生元件），Vue BottomNav 不渲染。
+const nativeTabBar = isNativeTabBarEnabled()
+const useVueBottomNav = !nativeTabBar
+const showMainNav = computed(() => hasLedgers.value && !isBooting.value && !showGuidedFlow.value && !hideBottomNav.value)
+let removeTabListener = null
+
+async function setupNativeTabBar() {
+  if (!nativeTabBar) return
+  document.documentElement.classList.add('native-tabbar')
+  const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()
+  try {
+    await configureNativeTabBar({
+      items: NAV_ITEMS.map((item) => ({ key: item.key, label: t(item.labelKey), symbol: item.symbol })),
+      activeKey: route.meta?.tab,
+      tint: primary.startsWith('#') ? primary : null,
+    })
+    removeTabListener = await onNativeTabSelected((key) => {
+      const target = NAV_ITEMS.find((item) => item.key === key)
+      if (target && route.meta?.tab !== key) void router.push(target.to)
+    })
+    await setNativeTabBarVisible(showMainNav.value)
+  } catch (error) {
+    // 原生殼不支援時退回 Vue 導覽列不在此處理；僅記錄，避免啟動期例外。
+    console.warn('[native-nav] setup failed', error)
+  }
+}
+
+onMounted(() => { void setupNativeTabBar() })
+onBeforeUnmount(() => {
+  removeTabListener?.()
+  if (nativeTabBar) document.documentElement.classList.remove('native-tabbar')
+})
+if (nativeTabBar) {
+  watch(() => route.meta?.tab, (key) => { void setNativeTabActive(key) })
+  watch(showMainNav, (visible) => { void setNativeTabBarVisible(visible) })
+}
 const {
   routeStageRef,
   routeTransitioning,

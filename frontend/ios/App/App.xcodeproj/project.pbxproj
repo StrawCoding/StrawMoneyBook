@@ -17,6 +17,7 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		55DA2A6703FD7369081649D0 /* HomeWidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F398AFACC4D6D8C4ADB2EA /* HomeWidgetPlugin.swift */; };
+		597CF3740E949CADB59D004E /* NativeNavPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09FAC3FD5EA5D6B467E53783 /* NativeNavPlugin.swift */; };
 		611BD3592CD42ED0DC4B3BA1 /* NativeUIPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B5F349469559EAD592AD1CD /* NativeUIPlugin.swift */; };
 		7E4E7E1A5AB68792ACEFAD7D /* FileSharePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FCD6C2F8CE725A24563F98 /* FileSharePlugin.swift */; };
 		7F39E2F1FFCC52EC4437A45C /* StrawMoneyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E46D46E3F096EA7806F771FC /* StrawMoneyWidget.swift */; };
@@ -50,6 +51,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		09FAC3FD5EA5D6B467E53783 /* NativeNavPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeNavPlugin.swift; sourceTree = "<group>"; };
 		12C4E3089EDCA4274CF68908 /* StrawMoneyWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StrawMoneyWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		13346DE70E82414818D65277 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -160,6 +162,7 @@
 				C3C230D1060B38B00224F392 /* App.entitlements */,
 				8B5F349469559EAD592AD1CD /* NativeUIPlugin.swift */,
 				B2FCD6C2F8CE725A24563F98 /* FileSharePlugin.swift */,
+				09FAC3FD5EA5D6B467E53783 /* NativeNavPlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -319,6 +322,7 @@
 				247735A776047978C443E419 /* MainViewController.swift in Sources */,
 				611BD3592CD42ED0DC4B3BA1 /* NativeUIPlugin.swift in Sources */,
 				7E4E7E1A5AB68792ACEFAD7D /* FileSharePlugin.swift in Sources */,
+				597CF3740E949CADB59D004E /* NativeNavPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -374,6 +378,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strawcoding.strawmoneybook.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -543,6 +548,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strawcoding.strawmoneybook.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
