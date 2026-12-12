@@ -1,9 +1,11 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 process.env.NODE_ENV = 'production'
 process.env.SHARED_LEDGER_TOKEN_SECRET = 'synthetic-google-web-oauth-store-key'
-process.env.SHARED_LEDGER_DB_FILE ??= `${process.env.TMPDIR ?? '/root/.hermes/cache/scratch'}/strawmb-google-web-oauth-${process.pid}.sqlite`
+process.env.SHARED_LEDGER_DB_FILE ??= join(tmpdir(), `strawmb-google-web-oauth-${process.pid}.sqlite`)
 process.env.GOOGLE_AUTH_WEB_CLIENT_ID = 'test.apps.googleusercontent.com'
 process.env.GOOGLE_OAUTH_CLIENT_SECRET = 'test-client-secret'
 process.env.GOOGLE_OAUTH_CLIENT_SHARED_KEY = 'test-native-client-key'
