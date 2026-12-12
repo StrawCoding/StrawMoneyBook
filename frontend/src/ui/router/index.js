@@ -2,7 +2,9 @@ import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router
 import { isBankSyncFeatureEnabled } from '@/services/bank-sync/backend'
 import { getSharedLedgerSession } from '@/services/shared-ledger/backend'
 import { isHomeRoute } from '@/ui/services/navigation-back.service'
-import { queueDeferredScrollRestore, rememberHomeScrollPosition } from '@/ui/services/route-scroll.service'
+import { queueDeferredScrollRestore, flushDeferredScrollRestore, peekNextScrollRestore, rememberHomeScrollPosition } from '@/ui/services/route-scroll.service'
+import { resolveRouteTransitionKey } from '@/ui/composables/app-shell-runtime.helpers'
+import { Capacitor } from '@capacitor/core'
 
 if (typeof window !== 'undefined' && window.history && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual'
@@ -22,8 +24,14 @@ function createAppRouterHistory() {
 
 const router = createRouter({
   history: createAppRouterHistory(),
-  scrollBehavior(_to, _from, savedPosition) {
+  scrollBehavior(to, from, savedPosition) {
+    const native = Capacitor.isNativePlatform()
+    // Web has no out-in transition. Vue Router calls scrollBehavior after the DOM update.
+    // Keep the current scroll on stable-key query changes unless a restore was requested.
+    if (!native && !savedPosition && !peekNextScrollRestore()
+      && resolveRouteTransitionKey(to) === resolveRouteTransitionKey(from)) return false
     queueDeferredScrollRestore(savedPosition ?? { left: 0, top: 0 })
+    if (!native) flushDeferredScrollRestore()
     return false
   },
   routes: [

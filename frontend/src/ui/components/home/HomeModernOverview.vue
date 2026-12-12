@@ -52,6 +52,7 @@
           class="flow-chip income"
           data-testid="home-income-block"
           :class="{ active: transactionStore.homeTypeFilter === 'income' }"
+          :aria-pressed="transactionStore.homeTypeFilter === 'income'"
           @click="toggleTypeFilter('income')"
         >
           <span class="flow-label split-label">{{ t('transaction_search.label.income') }}</span>
@@ -62,6 +63,7 @@
           class="flow-chip expense"
           data-testid="home-expense-block"
           :class="{ active: transactionStore.homeTypeFilter === 'expense' }"
+          :aria-pressed="transactionStore.homeTypeFilter === 'expense'"
           @click="toggleTypeFilter('expense')"
         >
           <span class="flow-label split-label">{{ t('transaction_search.label.expense') }}</span>
@@ -267,6 +269,8 @@ watch(() => ledgerStore.activeLedgerId, refreshCredit)
   font-weight: 750;
   letter-spacing: -0.03em;
   line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .hero-caption {
@@ -308,7 +312,7 @@ watch(() => ledgerStore.activeLedgerId, refreshCredit)
 
 .flow-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -317,7 +321,9 @@ watch(() => ledgerStore.activeLedgerId, refreshCredit)
   border: 1px solid var(--border);
   background: var(--input-bg);
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 12px;
+  min-width: 0;
+  min-height: 64px;
   text-align: left;
   display: grid;
   gap: 4px;
@@ -368,5 +374,16 @@ watch(() => ledgerStore.activeLedgerId, refreshCredit)
   height: 8px;
   border-radius: 50%;
   background: #b45309;
+}
+.flow-value,
+.drill-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 360px) {
+  .hero-top {
+    flex-wrap: wrap;
+  }
 }
 </style>

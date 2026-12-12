@@ -1,5 +1,5 @@
 <template>
-  <div class="app-shell" :class="{ booting: isBooting, 'welcome-mode': showGuidedFlow, 'full-screen-route': hideBottomNav }">
+  <div class="app-shell" :class="{ booting: isBooting, 'welcome-mode': showGuidedFlow, 'full-screen-route': hideBottomNav, 'web-shell': !isNativePlatform }">
     <header v-if="!isBooting && !showGuidedFlow && !hideBrandBar" class="top-bar" data-testid="app-brand-bar">
       <div class="title-wrap">
         <img class="brand-logo" :src="BRAND_LOGO_URL" alt="StrawMoneyBook logo" />
@@ -23,6 +23,7 @@
         <router-view v-else v-slot="{ Component, route }">
           <div ref="routeStageRef" class="route-stage" :class="{ transitioning: routeTransitioning }">
             <transition
+              v-if="isNativePlatform"
               name="route-fade"
               mode="out-in"
               @before-enter="handleRouteBeforeEnter"
@@ -32,6 +33,8 @@
             >
               <component :is="Component" :key="resolveRouteTransitionKey(route)" />
             </transition>
+            <!-- Browser history navigation owns the web page transition. -->
+            <component v-else :is="Component" :key="resolveRouteTransitionKey(route)" />
           </div>
         </router-view>
       </template>
@@ -70,7 +73,8 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRoute, RouterLink } from 'vue-router'
+import { useRoute } from 'vue-router'
+import { Capacitor } from '@capacitor/core'
 import BottomNav from '@/ui/components/layout/BottomNav.vue'
 import ToastHost from '@/ui/components/common/ToastHost.vue'
 import OfflineStatusBanner from '@/ui/components/common/OfflineStatusBanner.vue'
@@ -85,6 +89,7 @@ import { useUiStore } from '@/ui/stores/ui.store'
 import { useAppShellRuntime } from '@/ui/composables/useAppShellRuntime'
 import { isAppShellBooting } from '@/ui/composables/app-shell-runtime.helpers'
 
+const isNativePlatform = Capacitor.isNativePlatform()
 const route = useRoute()
 const ledgerStore = useLedgerStore()
 const accountStore = useAccountStore()

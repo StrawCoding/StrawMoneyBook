@@ -16,6 +16,7 @@
         class="split-card income"
         data-testid="home-income-block"
         :class="{ active: transactionStore.homeTypeFilter === 'income' }"
+        :aria-pressed="transactionStore.homeTypeFilter === 'income'"
         @click="toggleTypeFilter('income')"
       >
         <div class="split-card-inner">
@@ -37,6 +38,7 @@
         class="split-card expense"
         data-testid="home-expense-block"
         :class="{ active: transactionStore.homeTypeFilter === 'expense' }"
+        :aria-pressed="transactionStore.homeTypeFilter === 'expense'"
         @click="toggleTypeFilter('expense')"
       >
         <div class="split-card-inner">
@@ -257,6 +259,8 @@ function toggleTypeFilter(type) {
   font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .income-value {

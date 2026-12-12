@@ -34,6 +34,9 @@
             role="button"
             tabindex="0"
             @click="openEdit(tx)"
+            @keydown.enter.prevent="!$event.repeat && openEdit(tx)"
+            @keydown.space.prevent
+            @keyup.space.prevent="openEdit(tx)"
           >
             <div class="tx-icon-col">
               <font-awesome-icon v-if="categoryIconOfTransaction(tx)" :icon="categoryIconOfTransaction(tx)" class="tx-icon" />
@@ -381,8 +384,8 @@ function openEdit(tx) {
 }
 
 .home-tx-tool {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -420,7 +423,8 @@ function openEdit(tx) {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   font-size: 13px;
   color: var(--muted);
   font-weight: 650;
@@ -430,8 +434,9 @@ function openEdit(tx) {
 
 .tx-date-total {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  gap: 4px 10px;
   font-size: 16px;
   font-weight: 600;
 }
@@ -467,16 +472,17 @@ function openEdit(tx) {
   overflow: hidden;
 }
 
-.tx-day-list li:last-child .tx-item {
+.tx-day-list > .tx-item:last-child {
   border-bottom: 0;
 }
 
 .tx-item:active {
   background: color-mix(in srgb, var(--primary) 6%, transparent);
 }
-.tx-item:focus, .tx-item:focus-visible {
-  outline: none;
-  box-shadow: none
+.tx-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
 }
 .tx-main {
   flex: 1;

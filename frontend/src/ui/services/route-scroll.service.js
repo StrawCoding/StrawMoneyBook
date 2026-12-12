@@ -90,6 +90,8 @@ function applyScrollPosition(sequenceId, target, retriesLeft) {
 }
 
 export function queueDeferredScrollRestore(position) {
+  // Invalidate callbacks from the preceding route immediately.
+  restoreSequence += 1
   if (nextForcedScrollPosition) {
     pendingScrollPosition = nextForcedScrollPosition
     nextForcedScrollPosition = null
