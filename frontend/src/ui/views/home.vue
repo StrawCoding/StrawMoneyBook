@@ -71,7 +71,10 @@
     </PeriodContentTransition>
 
     <teleport to="body">
-      <button class="fab btn primary" data-testid="home-fab" @click="openQuickAdd">{{ t('home_page.quick_add') }}</button>
+      <button type="button" class="fab btn primary" data-testid="home-fab" @click="openQuickAdd">
+        <span class="fab-add-symbol" aria-hidden="true">+</span>
+        <span>{{ t('home_page.quick_add') }}</span>
+      </button>
     </teleport>
   </HabitatPageShell>
 </template>
@@ -142,5 +145,11 @@ function openQuickAdd() {
   font-weight: 700;
   letter-spacing: 0.02em;
   box-shadow: var(--shadow-primary-lg);
+}
+.fab-add-symbol {
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1;
+  flex: 0 0 auto;
 }
 </style>
