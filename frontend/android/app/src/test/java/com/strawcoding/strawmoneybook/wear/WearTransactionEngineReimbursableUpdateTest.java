@@ -69,7 +69,7 @@ public class WearTransactionEngineReimbursableUpdateTest {
         enable.put("isReimbursable", true);
 
         JSONObject enableAck = WearTransactionEngine.applyTxUpdateOnDb(db, enable, "led1");
-        assertEquals("ACK_DBG " + enableAck.toString(), "ok", enableAck.getString("status"));
+        assertEquals("ok", enableAck.getString("status"));
         assertEquals(1L, AndroidDbRepository.queryLong(
             db,
             "SELECT is_reimbursable FROM transactions WHERE id = ?;",
@@ -226,7 +226,7 @@ public class WearTransactionEngineReimbursableUpdateTest {
         delete.put("catalogRevision", 1);
 
         JSONObject deleteAck = WearTransactionEngine.applyTxDeleteOnDb(db, delete, "led1");
-        assertEquals("ACK_DBG " + deleteAck.toString(), "ok", deleteAck.getString("status"));
+        assertEquals("ok", deleteAck.getString("status"));
         assertNull(AndroidDbRepository.queryString(
             db,
             "SELECT id FROM reimbursement_items WHERE id = 'item-draft-del';",

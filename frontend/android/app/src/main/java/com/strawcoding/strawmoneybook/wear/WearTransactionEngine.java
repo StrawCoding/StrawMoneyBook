@@ -1414,7 +1414,7 @@ public final class WearTransactionEngine {
                 + " COALESCE(ri.entry_type, 'expense') AS entry_type,"
                 + " COALESCE(ri.description, '') AS description,"
                 + " COALESCE(ri.amount_minor, 0) AS amount_minor,"
-                + "," + amountManualSelect
+                + amountManualSelect
                 + " FROM reimbursement_items ri"
                 + " INNER JOIN reimbursements r"
                 + "   ON r.ledger_id = ri.ledger_id AND r.id = ri.reimbursement_id"
