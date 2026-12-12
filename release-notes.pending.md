@@ -1,9 +1,10 @@
 # Pending Release Notes
 
+---
+
+## v1.7.6
 - StrawMB iOS 修正原生導覽列消失：tab bar 改為浮在 WebView 之上並回報高度給網頁保留空間（不再把高度回灌 safe-area 造成版面迴圈）；原生設定完成前或失敗時保留 Vue 導覽列；底部 sheet 開啟時暫時收起原生 tab bar。
 - StrawMB iOS 新增 SideStore 來源 `frontend/public/sidestore.json`（來源網址 `https://raw.githubusercontent.com/StrawCoding/StrawMoneyBook/main/frontend/public/sidestore.json`）；v* tag 時 `ios-ipa.yml` 會把未簽章 IPA 附到 GitHub Release，來源檔的下載網址指向該資產，版本隨 `sync:app-update-manifest` 自動更新。
-
----
 
 ## v1.7.5
 - StrawMB UI/UX：Web/PWA 移除與瀏覽器返回手勢重疊的頁面進出場動畫，保留頁內互動與原生頁面切換；底部導覽改善選取狀態、鍵盤焦點與至少 44px 高的操作區；首頁交易支援 Enter/Space、放大搜尋與日曆按鈕、改善窄螢幕金額與標題換行。
