@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, existsSync } from 'node:fs'
+
+const read = (p) => readFileSync(new URL(`../ios/App/${p}`, import.meta.url), 'utf8')
+
+test('iOS 專案含 WidgetKit extension、嵌入 App 且共用 App Group', () => {
+  const pbx = read('App.xcodeproj/project.pbxproj')
+  assert.match(pbx, /StrawMoneyWidget\.appex/)
+  assert.match(pbx, /Embed Foundation Extensions/)
+  assert.match(pbx, /com\.strawcoding\.strawmoneybook\.widget/)
+  for (const f of ['App/App.entitlements', 'StrawMoneyWidget/StrawMoneyWidget.entitlements']) {
+    assert.match(read(f), /group\.com\.strawcoding\.strawmoneybook/)
+  }
+})
+
+test('iOS HomeWidget 外掛與 JS 契約一致並已註冊', () => {
+  const plugin = read('App/HomeWidgetPlugin.swift')
+  assert.match(plugin, /jsName = "HomeWidget"/)
+  assert.match(plugin, /updateSummary/)
+  assert.match(plugin, /clearSummary/)
+  assert.match(plugin, /WidgetCenter\.shared\.reloadAllTimelines/)
+  assert.match(read('App/MainViewController.swift'), /registerPluginInstance\(HomeWidgetPlugin\(\)\)/)
+  assert.match(read('App/Base.lproj/Main.storyboard'), /customClass="MainViewController"/)
+  assert.ok(existsSync(new URL('../ios/App/StrawMoneyWidget/StrawMoneyWidget.swift', import.meta.url)))
+})
+
+test('Widget 與外掛使用同一組 UserDefaults key', () => {
+  const widget = read('StrawMoneyWidget/StrawMoneyWidget.swift')
+  assert.match(widget, /summary_v1/)
+  assert.match(read('App/HomeWidgetPlugin.swift'), /summary_v1/)
+  assert.match(widget, /import WidgetKit/)
+  assert.match(widget, /import Charts/)
+})
+
+test('iOS 原生互動外掛（確認框／日期選擇／觸覺／分享）已註冊並與 JS 契約一致', () => {
+  const ui = read('App/NativeUIPlugin.swift')
+  assert.match(ui, /jsName = "NativeUI"/)
+  for (const m of ['confirm', 'pickDateTime', 'haptic']) assert.match(ui, new RegExp(`name: "${m}"`))
+  assert.match(ui, /UIAlertController/)
+  assert.match(ui, /UIDatePicker/)
+  const share = read('App/FileSharePlugin.swift')
+  assert.match(share, /jsName = "FileShare"/)
+  assert.match(share, /UIActivityViewController/)
+  const vc = read('App/MainViewController.swift')
+  assert.match(vc, /NativeUIPlugin\(\)/)
+  assert.match(vc, /FileSharePlugin\(\)/)
+  const pbx = read('App.xcodeproj/project.pbxproj')
+  assert.match(pbx, /NativeUIPlugin\.swift in Sources/)
+  assert.match(pbx, /FileSharePlugin\.swift in Sources/)
+})

@@ -99,6 +99,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useUiStore } from '@/ui/stores/ui.store'
 import { useI18n } from '@/ui/services/i18n.service'
+import { confirmAction } from '@/ui/services/native-ui.service'
 import {
   deleteAdminUser,
   getAdminOverview,
@@ -222,7 +223,7 @@ async function clearMembership() {
 
 async function deleteUser() {
   if (!member.value) return
-  if (!window.confirm(`確定要刪除 ${member.value.email} 嗎？`)) return
+  if (!await confirmAction(`確定要刪除 ${member.value.email} 嗎？`)) return
   deletingUser.value = true
   try {
     await deleteAdminUser(member.value.id)

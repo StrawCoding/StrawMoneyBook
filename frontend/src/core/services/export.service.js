@@ -751,7 +751,15 @@ export function shareExportFile(url, { filename = '', mimeType = '', title = '' 
 
   if (Capacitor.isNativePlatform()) {
     if (!target || target.startsWith('blob:') || target.startsWith('data:')) return Promise.resolve(false)
-    return FileShare.shareFile({ uri: target, mimeType: type, title: shareTitle }).then(() => true)
+    return FileShare.shareFile({ uri: target, mimeType: type, title: shareTitle }).then(() => true).catch((error) => {
+      // iOS 原生外掛以 code 回報使用者取消；統一成呼叫端既有的 name === 'AbortError'。
+      if (error?.code === 'AbortError') {
+        const abort = new Error('share cancelled')
+        abort.name = 'AbortError'
+        throw abort
+      }
+      throw error
+    })
   }
 
   const file = buildWebShareFile(target, filename, type)

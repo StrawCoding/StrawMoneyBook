@@ -61,9 +61,10 @@
 </template>
 
 <script setup>
+import { pickNativeDateTime } from '@/ui/services/native-ui.service'
 import { computed, ref, watch } from 'vue'
 import InputBottomSheet from '@/ui/components/common/InputBottomSheet.vue'
-import { useI18n } from '@/ui/services/i18n.service'
+import { resolveIntlLocale, useI18n } from '@/ui/services/i18n.service'
 const DEFAULT_HOUR = 21
 const DEFAULT_MINUTE = 0
 
@@ -131,10 +132,25 @@ function syncDraftFromValue(value) {
   draftMinute.value = next.minute
 }
 
-function toggleOpen() {
+async function toggleOpen() {
   if (props.disabled) return
   if (!open.value) {
     syncDraftFromValue(props.modelValue)
+    // iOS：改用 Apple 原生 UIDatePicker（時間輪盤）；undefined 退回 Vue 面板。
+    const picked = await pickNativeDateTime({
+      showDate: false,
+      hour: draftHour.value,
+      minute: draftMinute.value,
+      title: resolvedTitle.value,
+      doneText: t('common.done'),
+      cancelText: t('common.cancel'),
+      locale: resolveIntlLocale(),
+    })
+    if (picked) {
+      emit('update:modelValue', `${pad2(picked.hour)}:${pad2(picked.minute)}`)
+      return
+    }
+    if (picked === null) return
   }
   open.value = !open.value
 }

@@ -6,7 +6,8 @@ import { monthKeyFromDate } from '@/core/utils/id'
 const HomeWidget = registerPlugin('HomeWidget')
 
 function isAndroidNativeRuntime() {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+  // Android AppWidget 與 iOS WidgetKit 共用同一組外掛契約（名稱沿用以免動到呼叫端）。
+  return Capacitor.isNativePlatform() && ['android', 'ios'].includes(Capacitor.getPlatform())
 }
 
 export function isHomeWidgetSupported() {

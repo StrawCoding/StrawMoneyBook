@@ -295,6 +295,7 @@ import { useAccountStore } from '@/ui/stores/account.store'
 import { useSecurityStore } from '@/ui/stores/security.store'
 import { useUiStore } from '@/ui/stores/ui.store'
 import { useI18n } from '@/ui/services/i18n.service'
+import { confirmAction } from '@/ui/services/native-ui.service'
 import { buildAccountOptionGroups } from '@/ui/utils/account-option-groups'
 import {
   deriveFundsSellFromBuyLot,
@@ -604,7 +605,7 @@ async function toggleInclude() {
 }
 
 async function deleteSecurity() {
-  if (!window.confirm(t('securities_page.delete_security_confirm'))) return
+  if (!await confirmAction(t('securities_page.delete_security_confirm'))) return
   try {
     await securityStore.remove(securityId.value)
     uiStore.pushToast(t('securities_page.deleted'))
@@ -721,7 +722,7 @@ async function confirmEarly(tx) {
 }
 
 async function cancelTx(tx) {
-  if (!window.confirm(t('securities_page.cancel_confirm'))) return
+  if (!await confirmAction(t('securities_page.cancel_confirm'))) return
   try {
     await securityStore.cancelSettlement(tx.id, securityId.value)
     uiStore.pushToast(t('securities_page.cancelled'))
@@ -731,7 +732,7 @@ async function cancelTx(tx) {
 }
 
 async function deleteTx(tx) {
-  if (!window.confirm(t('securities_page.delete_tx_confirm'))) return
+  if (!await confirmAction(t('securities_page.delete_tx_confirm'))) return
   try {
     await securityStore.removeTransaction(tx.id, securityId.value)
     uiStore.pushToast(t('securities_page.tx_deleted'))

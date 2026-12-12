@@ -70,6 +70,7 @@
     "@capacitor/cli": "^8.5.3",
     "@capacitor/core": "^8.5.3",
     "@capacitor/filesystem": "^8.1.0",
+    "@capacitor/ios": "^8.7.1",
     "@capacitor/local-notifications": "^8.0.2",
     "@capawesome/capacitor-app-update": "^8.0.3",
     "@capgo/capacitor-social-login": "^8.3.1",

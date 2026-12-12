@@ -82,6 +82,7 @@
 import { computed, ref, watch } from 'vue'
 import InputBottomSheet from '@/ui/components/common/InputBottomSheet.vue'
 import { resolveIntlLocale, useI18n } from '@/ui/services/i18n.service'
+import { pickNativeDateTime } from '@/ui/services/native-ui.service'
 
 const { t } = useI18n()
 
@@ -196,7 +197,29 @@ function setNow() {
   emit('update:minute', now.getMinutes())
 }
 
-function toggleOpen() {
+async function toggleOpen() {
+  if (!open.value) {
+    // iOS：改用 Apple 原生 UIDatePicker；undefined 代表不支援或失敗，退回 Vue 面板。
+    const picked = await pickNativeDateTime({
+      date: props.date,
+      hour: props.hour,
+      minute: props.minute,
+      showTime: props.showTime,
+      title: t('datetime.pick_date'),
+      doneText: t('common.done'),
+      cancelText: t('common.cancel'),
+      locale: resolveIntlLocale(),
+    })
+    if (picked) {
+      emit('update:date', picked.date)
+      if (props.showTime) {
+        emit('update:hour', picked.hour)
+        emit('update:minute', picked.minute)
+      }
+      return
+    }
+    if (picked === null) return
+  }
   open.value = !open.value
 }
 

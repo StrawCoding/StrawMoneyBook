@@ -329,6 +329,7 @@ import { useCategoryStore } from '@/ui/stores/category.store'
 import { useLedgerStore } from '@/ui/stores/ledger.store'
 import { isFreeTier } from '@/core/services/membership.service'
 import { useI18n, resolveIntlLocale } from '@/ui/services/i18n.service'
+import { confirmAction } from '@/ui/services/native-ui.service'
 import { stripAddonSummaryFromNote } from '@/ui/utils/addon-note'
 import { getSystemTransactionIcon } from '@/ui/utils/system-transaction-presenter'
 import {
@@ -1072,7 +1073,7 @@ async function markVoidSelected() {
     return
   }
 
-  const ok = window.confirm(t('reimbursement.confirm_batch_void', { count: targets.length }))
+  const ok = await confirmAction(t('reimbursement.confirm_batch_void', { count: targets.length }))
   if (!ok) return
 
   voidingBatch.value = true

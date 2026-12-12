@@ -768,6 +768,10 @@ Android 端已有 Google Play 會員整合：
 
 Android 記帳提醒 manifest 目前也已補上 `POST_NOTIFICATIONS` 與 `SCHEDULE_EXACT_ALARM`，並透過 Capacitor Local Notifications 的 exact alarm 檢查 / 跳轉 API 引導使用者完成系統層設定。
 
+### 8.1 iOS 原生小工具與 IPA
+
+iOS 原生版（`frontend/ios`，Capacitor + CocoaPods，CI `.github/workflows/ios-ipa.yml` 產 IPA）：內含 Apple 原生 WidgetKit/SwiftUI/Swift Charts 小工具擴充 `StrawMoneyWidget`（月收支摘要 small/medium/鎖定畫面、快速記帳），Swift `HomeWidgetPlugin`（jsName `HomeWidget`，與 Android 同契約 updateSummary/clearSummary）經 App Group `group.com.strawcoding.strawmoneybook` 的 UserDefaults 供資料；專案內 `ios/App/scripts/add_widget_target.rb` 可冪等重建 widget target。
+
 ### 8.2 Android 小工具
 
 目前 Android 小工具已包含多種型態：

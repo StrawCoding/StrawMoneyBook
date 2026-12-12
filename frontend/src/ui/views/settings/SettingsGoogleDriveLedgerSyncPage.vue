@@ -145,6 +145,7 @@ import {
   syncGoogleDriveLedgerNow,
 } from '@/ui/services/google-drive-ledger-sync.service'
 import { useI18n, resolveIntlLocale } from '@/ui/services/i18n.service'
+import { confirmAction } from '@/ui/services/native-ui.service'
 import { useLedgerStore } from '@/ui/stores/ledger.store'
 import { useUiStore } from '@/ui/stores/ui.store'
 
@@ -228,7 +229,7 @@ function updateGoogleLedgerSyncBindingState(ledgerId, nextState) {
 }
 
 async function confirmAccountSwitchRebind(ledgerId, error) {
-  const confirmed = window.confirm(
+  const confirmed = await confirmAction(
     t(
       'settings_google_sync.confirm.switch_account',
       { bound: error.boundEmail, current: error.currentEmail },

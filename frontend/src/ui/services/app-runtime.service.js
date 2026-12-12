@@ -372,7 +372,7 @@ export function installAppRuntime({ pinia, router, windowObject = globalThis.win
     })
   }
 
-  if (Capacitor.getPlatform() === 'android') {
+  if (['android', 'ios'].includes(Capacitor.getPlatform())) {
     void CapacitorApp.addListener('appUrlOpen', ({ url }) => {
       void handleAppUrlOpen(router, url)
     }).then((handle) => listenerHandles.push(handle))

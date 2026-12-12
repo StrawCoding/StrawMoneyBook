@@ -275,6 +275,7 @@ import { useLedgerStore } from '@/ui/stores/ledger.store'
 import { useTransactionStore } from '@/ui/stores/transaction.store'
 import { useUiStore } from '@/ui/stores/ui.store'
 import { useI18n, resolveIntlLocale } from '@/ui/services/i18n.service'
+import { confirmAction } from '@/ui/services/native-ui.service'
 import { buildAccountOptionGroups } from '@/ui/utils/account-option-groups'
 
 const accountStore = useAccountStore()
@@ -646,7 +647,7 @@ async function removeAutoSaveSchedule() {
   const jar = savingJarRows.value.find((item) => String(item.id) === accountId)
   if (!jar?.autoSaveEnabled) return
 
-  const ok = window.confirm(t('savings_jar.auto_save.confirm_delete', { name: jar?.name || accountId }))
+  const ok = await confirmAction(t('savings_jar.auto_save.confirm_delete', { name: jar?.name || accountId }))
   if (!ok) return
 
   autoSaveDeleting.value = true
@@ -668,7 +669,7 @@ async function removeSavingsJar() {
   if (!ledgerId || !accountId || jarSaving.value || jarDeleting.value) return
 
   const jar = savingJarRows.value.find((item) => String(item.id) === accountId)
-  const ok = window.confirm(t('savings_jar.confirm_delete', { name: jar?.name || accountId }))
+  const ok = await confirmAction(t('savings_jar.confirm_delete', { name: jar?.name || accountId }))
   if (!ok) return
 
   jarDeleting.value = true
