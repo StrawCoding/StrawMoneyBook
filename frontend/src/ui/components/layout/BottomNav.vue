@@ -7,10 +7,11 @@
       class="nav-item"
       :class="{ active: item.key === activeTab }"
       :aria-label="item.label"
+      :aria-current="item.key === activeTab ? 'location' : null"
       :title="item.label"
       :data-testid="`bottom-nav-${item.key}`"
     >
-      <span class="nav-pill">
+      <span class="nav-pill" aria-hidden="true">
         <font-awesome-icon :icon="item.icon" class="nav-icon" />
       </span>
       <span class="nav-label">{{ item.label }}</span>
@@ -57,13 +58,16 @@ const activeTab = computed(() => route.meta.tab)
 }
 
 .nav-item {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+  text-align: center;
   text-decoration: none;
-  padding: 4px 4px 0;
+  padding: 2px 2px 0;
   border: none;
   background: transparent;
   -webkit-tap-highlight-color: transparent;
@@ -71,11 +75,12 @@ const activeTab = computed(() => route.meta.tab)
 }
 
 .nav-item:active {
-  transform: scale(0.92);
+  transform: scale(0.97);
 }
 
 .nav-pill {
   width: 48px;
+  max-width: 100%;
   height: 28px;
   border-radius: var(--radius-pill);
   display: flex;
@@ -100,7 +105,9 @@ const activeTab = computed(() => route.meta.tab)
   letter-spacing: 0.02em;
   color: var(--muted);
   transition: color var(--anim-fast) var(--anim-standard);
-  line-height: 1;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .nav-item.active .nav-pill {

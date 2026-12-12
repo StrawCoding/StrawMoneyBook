@@ -145,6 +145,7 @@ const showHeader = computed(() => Boolean(
   letter-spacing: -0.04em;
   line-height: 1.12;
   min-width: 0;
+  overflow-wrap: anywhere;
   grid-column: 1;
 }
 
@@ -173,5 +174,20 @@ const showHeader = computed(() => Boolean(
 
 .habitat-stack {
   min-width: 0;
+}
+@media (max-width: 360px) {
+  .habitat-title-row:not(.has-back) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .habitat-title-row.has-back {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .habitat-title-row.has-back .habitat-toolbar,
+  .habitat-title-row:not(.has-back) .habitat-toolbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-end;
+    min-width: 0;
+  }
 }
 </style>

@@ -366,6 +366,9 @@ async function assertBottomNavIcons() {
     const iconStats = items.map((item) => ({
       id: item.getAttribute('data-testid'),
       pathCount: item.querySelectorAll('svg path').length,
+      active: item.classList.contains('active'),
+      current: item.getAttribute('aria-current'),
+      hitHeight: item.getBoundingClientRect().height,
     }))
     return {
       ok: items.length === 5 && iconStats.every((item) => item.pathCount > 0),
@@ -375,6 +378,8 @@ async function assertBottomNavIcons() {
     }
   }`)
   assert.equal(result.ok, true, JSON.stringify(result, null, 2))
+  assert.equal(result.iconStats.filter((item) => item.active).length, 1, JSON.stringify(result, null, 2))
+  assert.ok(result.iconStats.every((item) => item.hitHeight >= 44 && (item.active ? item.current === 'location' : !item.current)), JSON.stringify(result, null, 2))
   assert.equal(result.hasMoreTab, false, 'SMB-250 must not expose /more tab')
   assert.equal(result.hasFeaturesTab, true, 'features tab should remain in 5-tab layout')
 }

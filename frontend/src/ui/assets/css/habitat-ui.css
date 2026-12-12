@@ -176,7 +176,7 @@
 }
 
 [data-ui-layout='modern'] .bottom-nav.modern .nav-item.active .nav-pill {
-  background: transparent;
+  background: var(--habitat-selected-bg);
   box-shadow: none;
 }
 

@@ -268,18 +268,22 @@ a,
   -webkit-touch-callout: none;
 }
 
-button:focus,
-button:focus-visible,
-.btn:focus,
-.btn:focus-visible,
-.nav-item:focus,
-.nav-item:focus-visible,
-[role='button']:focus,
-[role='button']:focus-visible,
-.tx-item:focus,
-.tx-item:focus-visible {
+button:focus:not(:focus-visible),
+.btn:focus:not(:focus-visible),
+.nav-item:focus:not(:focus-visible),
+[role='button']:focus:not(:focus-visible),
+.tx-item:focus:not(:focus-visible) {
   outline: none;
-  box-shadow: none;
+}
+
+button:focus-visible,
+a[href]:focus-visible,
+.btn:focus-visible,
+.nav-item:focus-visible,
+[role='button']:focus-visible,
+.tx-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* 待報銷支出：列表綠色標籤（全站交易列表共用） */
@@ -316,7 +320,7 @@ button:focus-visible,
   min-height: 100dvh;
   max-width: var(--app-max-width);
   margin: 0 auto;
-  padding: calc(16px + var(--status-bar-height)) 16px calc(100px + var(--navigation-bar-height));
+  padding: calc(16px + var(--status-bar-height)) max(16px, var(--safe-area-right)) calc(100px + var(--navigation-bar-height)) max(16px, var(--safe-area-left));
   animation: app-boot var(--anim-slow) var(--anim-spring);
 }
 
@@ -1277,4 +1281,17 @@ a,
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* Avoid replaying nested page-entry animations during browser history navigation.
+   Keep explicit modal, period and interaction animations. */
+.app-shell.web-shell,
+.web-shell .page-container,
+.web-shell .top-bar,
+.web-shell .stack > *,
+.web-shell .row,
+.web-shell .picker-row,
+.web-shell .period-tabs,
+.web-shell .ledger-switcher-wrap {
+  animation: none;
 }

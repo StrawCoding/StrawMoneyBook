@@ -1,5 +1,5 @@
 <template>
-  <div class="app-shell" :class="{ booting: isBooting, 'welcome-mode': showGuidedFlow, 'full-screen-route': hideBottomNav }">
+  <div class="app-shell" :class="{ booting: isBooting, 'welcome-mode': showGuidedFlow, 'full-screen-route': hideBottomNav, 'web-shell': !isNativePlatform }">
     <header v-if="!isBooting && !showGuidedFlow && !hideBrandBar" class="top-bar" data-testid="app-brand-bar">
       <div class="title-wrap">
         <img class="brand-logo" :src="BRAND_LOGO_URL" alt="StrawMoneyBook logo" />
@@ -23,6 +23,7 @@
         <router-view v-else v-slot="{ Component, route }">
           <div ref="routeStageRef" class="route-stage" :class="{ transitioning: routeTransitioning }">
             <transition
+              v-if="isNativePlatform"
               name="route-fade"
               @before-enter="handleRouteBeforeEnter"
               @before-leave="handleRouteBeforeLeave"
@@ -31,6 +32,8 @@
             >
               <component :is="Component" :key="resolveRouteTransitionKey(route)" />
             </transition>
+            <!-- Browser history navigation owns the web page transition. -->
+            <component v-else :is="Component" :key="resolveRouteTransitionKey(route)" />
           </div>
         </router-view>
       </template>
@@ -69,7 +72,8 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
-import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { Capacitor } from '@capacitor/core'
 import BottomNav from '@/ui/components/layout/BottomNav.vue'
 import { NAV_ITEMS } from '@/ui/components/layout/nav-items'
 import {
@@ -92,6 +96,7 @@ import { useUiStore } from '@/ui/stores/ui.store'
 import { useAppShellRuntime } from '@/ui/composables/useAppShellRuntime'
 import { isAppShellBooting } from '@/ui/composables/app-shell-runtime.helpers'
 
+const isNativePlatform = Capacitor.isNativePlatform()
 const route = useRoute()
 const router = useRouter()
 const ledgerStore = useLedgerStore()
