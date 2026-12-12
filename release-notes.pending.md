@@ -2,12 +2,14 @@
 
 - StrawMB UI/UX：Web/PWA 移除與瀏覽器返回手勢重疊的頁面進出場動畫，保留頁內互動與原生頁面切換；底部導覽改善選取狀態、鍵盤焦點與至少 44px 高的操作區；首頁交易支援 Enter/Space、放大搜尋與日曆按鈕、改善窄螢幕金額與標題換行。
 
----
-
-## v1.7.4
 - StrawMB iOS 原生元件替換 Vue 互動：iOS 上日期時間／時間選擇改用 UIDatePicker、8 處刪除與確認改用 UIAlertController、匯出分享改用系統分享面板（UIActivityViewController），並提供觸覺回饋橋接（`NativeUI`／`FileShare` Swift 外掛）；Android 與網頁維持原行為。尚未在 Xcode／真機驗證。
 - StrawMB 新增 iOS 版（IPA）：加入 Capacitor iOS 專案（CocoaPods）與 GitHub Actions `ios-ipa.yml`（macOS runner；未設簽章 secrets 時產出未簽章 IPA，設齊 `IOS_CERT_P12_BASE64`／`IOS_CERT_PASSWORD`／`IOS_APP_PROFILE_BASE64`／`IOS_WIDGET_PROFILE_BASE64`／`IOS_TEAM_ID` 後產出簽章 IPA）。
 - StrawMB iOS 原生 Swift 部件：Apple 原生 WidgetKit + SwiftUI + Swift Charts 桌面／鎖定畫面小工具（本月收支、快速記帳），經 App Group 與 Swift `HomeWidget` Capacitor 外掛同步；JS 端與 Android 共用同一契約。尚未在 Xcode／真機驗證。
+- StrawMB iOS 導覽列改用原生 UITabBar（SF Symbols、點選觸覺回饋），Vue 底部導覽列僅在 Android／網頁使用；兩者共用同一份導覽項目。
+
+---
+
+## v1.7.4
 
 - StrawMB 匯出分享：分析頁、分析列印頁、請款單詳情／列表與資料管理的 PDF／CSV 匯出結果新增「分享檔案」；Android 改用 ACTION_SEND 系統分享（修正分享到 Messenger 失敗），網頁版（支援 Web Share 的瀏覽器，含 iOS Safari）同步支援分享。
 - StrawMB 網頁版 iOS RWD 優化：移除禁止縮放的 viewport 設定、觸控裝置上小於 16px 的輸入框提升到 16px（避免 iPhone Safari 聚焦時放大）、`100vh` 補 `dvh` fallback、安全區內距補強（安全遮罩、對話框）、日期欄位不再撐破版面、軟鍵盤出現時底部 sheet 會抬高。
