@@ -96,6 +96,8 @@ jobs:
         run: npm run build:web
       - name: Prepare Android generated files
         run: npm run prepare:android:release
+      - name: Install Tesseract for host OCR tests
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
       - name: Run Android and Wear unit tests
         working-directory: frontend/android
         run: ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest --stacktrace --configuration-cache --build-cache
