@@ -42,6 +42,19 @@ struct SummaryProvider: TimelineProvider {
     }
 }
 
+// MARK: - 相容：containerBackground 為 iOS 17+，iOS 16 退回一般背景
+
+extension View {
+    @ViewBuilder
+    func widgetBackground() -> some View {
+        if #available(iOS 17.0, *) {
+            containerBackground(.fill.tertiary, for: .widget)
+        } else {
+            padding().background(Color(.secondarySystemBackground))
+        }
+    }
+}
+
 // MARK: - 格式化
 
 private func money(_ minor: Int64, _ code: String) -> String {
@@ -113,7 +126,7 @@ struct StrawMoneySummaryWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: SummaryProvider()) { entry in
             SummaryWidgetView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .widgetBackground()
         }
         .configurationDisplayName("本月收支")
         .description("顯示目前帳本本月的結餘、收入與支出。")
@@ -137,7 +150,7 @@ struct StrawMoneyQuickAddWidget: Widget {
     let kind = "StrawMoneyQuickAddWidget"
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: SummaryProvider()) { _ in
-            QuickAddWidgetView().containerBackground(.fill.tertiary, for: .widget)
+            QuickAddWidgetView().widgetBackground()
         }
         .configurationDisplayName("快速記帳")
         .description("一鍵開啟 StrawMoneyBook 記一筆。")
