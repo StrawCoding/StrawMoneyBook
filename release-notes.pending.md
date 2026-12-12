@@ -8,6 +8,7 @@
 - StrawMB 網頁版離線殼層：新增 Service Worker（僅網頁版，不影響 Android APK），可離線開啟 App；離線時頂部顯示橫幅與共同帳本待同步數，連線後自動補同步與補備份。
 - StrawMB 網頁版隱藏 Google Play 相關項目（版本頁最新版本與檢查更新、Play 下載連結、會員頁 Play 說明、開發者 Play 診斷）；網頁版不再做 Play 更新檢查。Android 行為不變。
 - StrawMB 網頁版自動備份改為前景補跑：回到 App、切回視窗或連線恢復時檢查到期備份（iOS PWA 無背景執行）；iOS Safari 分頁會提醒加入主畫面以降低資料被清除的風險。
+- StrawMB 網頁版切換頁面順暢度改善：底部分頁切換改為同時淡入淡出（150ms，僅 opacity），取代逐頁等待的過場，減少 iOS Safari 與主畫面 App 切換分頁時的掉幀。
 
 ## v1.7.3
 - StrawMB 網頁版補上 PWA 安裝設定，可由 iPhone Safari「加入主畫面」以獨立視窗使用；目前仍需網路連線，Android 原生功能不隨 PWA 提供。

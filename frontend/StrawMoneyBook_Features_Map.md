@@ -284,6 +284,7 @@
 | 底部導覽列 | `src/ui/components/layout/BottomNav.vue` |
 | App 內返回與 fallback 邏輯 | `src/ui/services/navigation-back.service.js` |
 | 同頁 query 狀態切換的穩定 route transition key（如借貸清單 / 往來對象明細切換進行中與已結束時不重跑整頁切換動畫） | `src/ui/router/index.js` + `src/ui/composables/useAppShellRuntime.js` |
+| 頁面切換過場（同時進出、僅 opacity 150ms，舊頁絕對定位疊在新頁下方，取代逐頁等待的 out-in，降低 iOS 切換掉幀） | `src/ui/App.vue`（`route-fade`）；守門測試 `test/route-transition-source.test.js` |
 | Toast 訊息 | `src/ui/components/common/ToastHost.vue` |
 | 輸入型彈層一致性（dialog / select / 帳本切換 / 區間切換 / 日期與時間選擇器共用 shared bottom-sheet primitives，含 Android 底部 safe area，sheet 背景延伸到底部並對齊 `BottomNav` 基準） | `src/ui/components/common/InputBottomSheet.vue` + `src/ui/components/common/AppDialog.vue` + `src/ui/components/common/CustomSelect.vue` + `src/ui/components/common/LedgerSwitcher.vue` + `src/ui/components/common/HomeRangePicker.vue` + `src/ui/components/common/DateTimePickerField.vue` + `src/ui/components/common/TimePickerField.vue` |
 | 全域錯誤上報 | `src/ui/services/error-log.service.js` |

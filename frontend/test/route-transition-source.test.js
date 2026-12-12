@@ -26,11 +26,15 @@ test('app route transition locks stage height during page switches', () => {
   assert.equal(stageRef.value.style.minHeight, '')
 })
 
-test('app route transition uses softer enter and leave transforms', () => {
-  assert.match(source, /opacity 220ms var\(--anim-standard\)/)
-  assert.match(source, /transform 260ms var\(--anim-spring\)/)
-  assert.match(source, /translate3d\(0, 12px, 0\) scale\(0\.994\)/)
-  assert.match(source, /translate3d\(0, -8px, 0\) scale\(0\.998\)/)
+test('app route transition is simultaneous, opacity-only, and avoids whole-page transforms', () => {
+  assert.doesNotMatch(source, /mode="out-in"/)
+  assert.match(source, /opacity 150ms var\(--anim-standard\)/)
+  assert.doesNotMatch(source, /transform 260ms/)
+  assert.doesNotMatch(source, /translate3d\(0, 12px, 0\)/)
+  const routeFadeBlock = source.match(/\.route-fade-enter-active,[\s\S]*?\n\}\n\.route-fade-enter-from/)?.[0] ?? ''
+  assert.ok(routeFadeBlock.length > 0, 'route-fade rules present')
+  assert.doesNotMatch(routeFadeBlock, /will-change/)
+  assert.match(source, /\.route-fade-leave-active \{[\s\S]*position: absolute;/)
   assert.doesNotMatch(source, /filter:/)
   assert.doesNotMatch(source, /blur\(/)
 })

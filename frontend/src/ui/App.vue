@@ -24,7 +24,6 @@
           <div ref="routeStageRef" class="route-stage" :class="{ transitioning: routeTransitioning }">
             <transition
               name="route-fade"
-              mode="out-in"
               @before-enter="handleRouteBeforeEnter"
               @before-leave="handleRouteBeforeLeave"
               @after-enter="handleRouteAfterEnter"
@@ -171,26 +170,20 @@ const {
 .route-stage.transitioning {
   overflow: clip;
 }
+/* 同時進出（不使用 out-in）：舊頁淡出時絕對定位疊在新頁下方，避免逐頁等待與整頁 transform 動畫造成 iOS 掉幀。 */
 .route-fade-enter-active,
 .route-fade-leave-active {
-  transition:
-    opacity 220ms var(--anim-standard),
-    transform 260ms var(--anim-spring);
-  will-change: opacity, transform;
-  backface-visibility: hidden;
-  transform-origin: top center;
+  transition: opacity 150ms var(--anim-standard);
 }
 .route-fade-enter-from,
 .route-fade-leave-to {
   opacity: 0;
 }
-.route-fade-enter-from {
-  transform: translate3d(0, 12px, 0) scale(0.994);
-}
-.route-fade-leave-to {
-  transform: translate3d(0, -8px, 0) scale(0.998);
-}
 .route-fade-leave-active {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   pointer-events: none;
 }
 .title-wrap {
