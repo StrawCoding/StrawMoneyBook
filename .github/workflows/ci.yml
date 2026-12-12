@@ -92,6 +92,8 @@ jobs:
           # GitHub images already ship cmdline-tools; the obsolete `tools` package
           # makes sdkmanager exit 1 and used to fail the whole frontend job.
           packages: 'platform-tools'
+      - name: Build web assets for Capacitor
+        run: npm run build:web
       - name: Prepare Android generated files
         run: npm run prepare:android:release
       - name: Run Android and Wear unit tests
