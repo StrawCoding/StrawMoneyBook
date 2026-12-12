@@ -48,13 +48,14 @@ test('claim remaining and collecting flags follow paid_minor writeback', () => {
   assert.equal(isClaimFullyPaid({ total_minor: 10000, paid_minor: 10000, status: 'paid' }), true)
 })
 
-test('isClaimDraftEditable allows collecting sheets and blocks only when fully paid', () => {
+test('isClaimDraftEditable allows collecting and fully paid sheets, blocks only rejected', () => {
   assert.equal(isClaimDraftEditable({ status: 'draft', paid_minor: 0, total_minor: 1000 }), true)
   assert.equal(isClaimDraftEditable({ status: 'approved', paid_minor: 0, total_minor: 1000 }), true)
   assert.equal(isClaimDraftEditable({ status: 'submitted', paid_minor: 0, total_minor: 1000 }), true)
   assert.equal(isClaimDraftEditable({ status: 'approved', paid_minor: 400, total_minor: 1000 }), true)
-  assert.equal(isClaimDraftEditable({ status: 'paid', paid_minor: 1000, total_minor: 1000 }), false)
+  assert.equal(isClaimDraftEditable({ status: 'paid', paid_minor: 1000, total_minor: 1000 }), true)
   assert.equal(isClaimDraftEditable({ status: 'paid', paid_minor: 0, total_minor: 1000 }), true)
+  assert.equal(isClaimDraftEditable({ status: 'rejected', paid_minor: 0, total_minor: 1000 }), false)
 })
 
 test('claimRecordedPaymentMinor prefers paid_minor and sums payment rows when claim is still zero', () => {
@@ -69,7 +70,7 @@ test('claimRecordedPaymentMinor prefers paid_minor and sums payment rows when cl
   )
   assert.equal(
     isClaimDraftEditable({ status: 'paid', paid_minor: 1000, total_minor: 1000 }, { payments: [{ amount_minor: 1 }] }),
-    false,
+    true,
   )
 })
 

@@ -249,6 +249,45 @@ try {
     await delay(250)
   }
 
+  // A fully paid (入賬) sheet must still be editable. Adding an item raises the net above
+  // what was collected, so the claim must reopen: the 入帳 action comes back for the remainder.
+  const editOpened = await evalPage(`() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => /^(編輯|Edit|編集)$/u.test(b.textContent?.trim() ?? '') && !b.disabled)
+    if (!btn) return { ok: false }
+    btn.click()
+    return { ok: true }
+  }`)
+  assert.equal(editOpened.ok, true, 'edit button must be enabled on a fully paid claim')
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const ready = await evalPage(`() => ({ path: window.location.pathname, hasAdd: Boolean(document.querySelector('[data-testid=claim-draft-add-manual]')) })`)
+    if (ready.path.includes('/edit') && ready.hasAdd) break
+    if (attempt === 39) assert.fail(`claim edit page did not open for paid claim: ${JSON.stringify(ready)}`)
+    await delay(250)
+  }
+  await clickByTestId('claim-draft-add-manual')
+  await delay(300)
+  await runPlaywrightCli(['fill', '[data-testid=claim-manual-amount]', '50'])
+  await delay(200)
+  await clickByTestId('claim-manual-save')
+  await delay(300)
+  const saved = await evalPage(`() => {
+    const btn = [...document.querySelectorAll('button')].find((b) => /^(儲存|Save|保存)$/u.test(b.textContent?.trim() ?? '') && !b.disabled)
+    if (!btn) return { ok: false }
+    btn.click()
+    return { ok: true }
+  }`)
+  assert.equal(saved.ok, true, 'save button must be enabled after adding an item')
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const state = await evalPage(`() => ({
+      path: window.location.pathname,
+      hasPayBtn: Boolean([...document.querySelectorAll('[data-testid=claim-sheet-detail-view] button')].some((b) => /入帳|Record Payment/u.test(b.textContent ?? ''))),
+      toasts: [...document.querySelectorAll('.toast')].map((node) => node.textContent?.trim() ?? '').filter(Boolean),
+    })`)
+    if (state.path.includes('/claim-sheets/') && state.hasPayBtn) break
+    if (state.toasts.some((text) => /失敗|failed|錯誤/u.test(text))) assert.fail(`edit after payment failed: ${JSON.stringify(state)}`)
+    if (attempt === 39) assert.fail(`paid claim did not reopen after edit: ${JSON.stringify(state)}`)
+    await delay(250)
+  }
   console.log('Claim sheet installment Playwright passed')
 } finally {
   preview.kill('SIGTERM')
