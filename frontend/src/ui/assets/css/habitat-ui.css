@@ -1400,3 +1400,124 @@ html[data-ui-layout='modern'] .settings-page .item-icon {
     transition: none !important;
   }
 }
+
+/* UI v2: align the remaining primary feature surfaces with the dashboard. */
+[data-ui-layout='modern'] :is(.analysis-modern .analysis-flow-hero, .assets-modern .assets-flow-hero, .assets-modern .assets-flow-section, .feature-list-page .feature-section, .settings-page .settings-flow-group) {
+  padding: var(--smb-v2-pad);
+  border: 1px solid var(--border);
+  border-radius: var(--habitat-radius-island);
+  background: var(--card);
+  min-width: 0;
+}
+[data-ui-layout='modern'] :is(.analysis-modern .analysis-flow-hero, .assets-modern .assets-flow-hero) {
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 65%), var(--card);
+}
+[data-ui-layout='modern'] :is(.analysis-modern, .assets-modern) .split-grid {
+  gap: 12px;
+}
+[data-ui-layout='modern'] :is(.analysis-modern, .assets-modern) .split-card {
+  min-width: 0;
+  min-height: 88px;
+  padding: 14px;
+  border-radius: var(--habitat-radius-tile);
+}
+[data-ui-layout='modern'] :is(.analysis-modern, .assets-modern) .split-value {
+  font-size: clamp(17px, 4vw, 26px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+[data-ui-layout='modern'] .assets-modern .assets-total-strip {
+  padding: 8px 0 16px;
+  font-variant-numeric: tabular-nums;
+}
+[data-ui-layout='modern'] .assets-modern .vault-drill-row {
+  min-height: 60px;
+  border-radius: 12px;
+}
+[data-ui-layout='modern'] .assets-modern .account-row {
+  min-height: 56px;
+}
+[data-ui-layout='modern'] .feature-list-page .feature-section + .feature-section,
+[data-ui-layout='modern'] .settings-page .settings-flow-group + .settings-flow-group {
+  margin-top: 0;
+}
+[data-ui-layout='modern'] .feature-list-page .feature-section-title,
+[data-ui-layout='modern'] .settings-page .settings-section-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+[data-ui-layout='modern'] .feature-list-page .feature-list--two-col {
+  gap: 10px;
+}
+[data-ui-layout='modern'] .feature-list-page .feature-list--two-col .feature-link {
+  min-height: 94px;
+  padding: 12px;
+  border-radius: var(--habitat-radius-tile);
+  background: var(--bg-soft);
+}
+[data-ui-layout='modern'] .feature-list-page .feature-icon-wrap {
+  color: var(--primary);
+}
+[data-ui-layout='modern'] .settings-page .setting-group .item-link {
+  min-height: 58px;
+  padding-block: 10px;
+  border-radius: 10px;
+}
+[data-ui-layout='modern'] .settings-page .settings-account-row {
+  min-height: 64px;
+}
+[data-ui-layout='modern'] .budget-display-page .stat-grid {
+  gap: 10px;
+}
+[data-ui-layout='modern'] .budget-display-page .stat-cell {
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--bg-soft);
+  font-variant-numeric: tabular-nums;
+}
+[data-ui-layout='modern'] .bookkeeping-mode-stack {
+  gap: 8px;
+}
+[data-ui-layout='modern'] .bookkeeping-mode-stack .segment-pills .tab-btn {
+  min-height: 44px;
+}
+[data-ui-layout='modern'] :is(.feature-link, .item-link, .vault-drill-row, .account-row, .tab-btn):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  [data-ui-layout='modern'] .web-shell:not(.booting):not(.welcome-mode):not(.full-screen-route):has(> .bottom-nav) {
+    padding-top: 32px;
+  }
+  [data-ui-layout='modern'] .web-shell:has(> .bottom-nav) > .top-bar {
+    position: fixed;
+    top: 22px;
+    left: 14px;
+    width: 192px;
+    margin: 0;
+    padding: 0 0 18px;
+    z-index: 41;
+  }
+  [data-ui-layout='modern'] .web-shell > .bottom-nav.modern {
+    justify-content: flex-start;
+    padding-top: 94px;
+    overflow-y: auto;
+  }
+  [data-ui-layout='modern'] .web-shell .feature-list-page .feature-list--two-col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-ui-layout='modern'] .web-shell [data-testid='settings-view'] > .settings-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  [data-ui-layout='modern'] .web-shell .settings-page .settings-account-section {
+    grid-column: 1 / -1;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-ui-layout='modern'] :is(.feature-link, .item-link, .vault-drill-row, .account-row, .nav-item):hover {
+    background-color: var(--surface-highlight);
+  }
+}
