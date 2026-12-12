@@ -1,11 +1,13 @@
 # Pending Release Notes
+
+---
+
+## v1.7.4
 - StrawMB 匯出分享：分析頁、分析列印頁、請款單詳情／列表與資料管理的 PDF／CSV 匯出結果新增「分享檔案」；Android 改用 ACTION_SEND 系統分享（修正分享到 Messenger 失敗），網頁版（支援 Web Share 的瀏覽器，含 iOS Safari）同步支援分享。
 - StrawMB 網頁版 iOS RWD 優化：移除禁止縮放的 viewport 設定、觸控裝置上小於 16px 的輸入框提升到 16px（避免 iPhone Safari 聚焦時放大）、`100vh` 補 `dvh` fallback、安全區內距補強（安全遮罩、對話框）、日期欄位不再撐破版面、軟鍵盤出現時底部 sheet 會抬高。
 - StrawMB 網頁版離線殼層：新增 Service Worker（僅網頁版，不影響 Android APK），可離線開啟 App；離線時頂部顯示橫幅與共同帳本待同步數，連線後自動補同步與補備份。
 - StrawMB 網頁版隱藏 Google Play 相關項目（版本頁最新版本與檢查更新、Play 下載連結、會員頁 Play 說明、開發者 Play 診斷）；網頁版不再做 Play 更新檢查。Android 行為不變。
 - StrawMB 網頁版自動備份改為前景補跑：回到 App、切回視窗或連線恢復時檢查到期備份（iOS PWA 無背景執行）；iOS Safari 分頁會提醒加入主畫面以降低資料被清除的風險。
-
----
 
 ## v1.7.3
 - StrawMB 網頁版補上 PWA 安裝設定，可由 iPhone Safari「加入主畫面」以獨立視窗使用；目前仍需網路連線，Android 原生功能不隨 PWA 提供。
