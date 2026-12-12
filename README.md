@@ -19,6 +19,21 @@ StrawMoneyBook 是一款以個人現金流管理為核心的記帳 App。它不�
 - ☁️ **同步與備份**：支援 Google Drive 帳本同步、Google Drive / WebDAV 自動備份與共同帳本。
 - 📱 **Android 原生整合**：包含小工具、安全鎖、Google Identity、語音輸入、通知提醒與部分自動化能力。
 
+## iOS 安裝（SideStore）
+
+iOS 版以未簽章 IPA 發佈，可透過 [SideStore](https://sidestore.io) 安裝並在裝置上自行簽署。
+
+1. 在 SideStore 開啟 **Sources**，點右上角 **+**。
+2. 貼上來源網址：
+
+   ```
+   https://raw.githubusercontent.com/StrawCoding/StrawMoneyBook/main/frontend/public/sidestore.json
+   ```
+
+3. 在來源中找到 StrawMoneyBook 並安裝。
+
+IPA 也可直接從 [GitHub Releases](https://github.com/StrawCoding/StrawMoneyBook/releases) 下載（`StrawMoneyBook-<版本>-unsigned.ipa`）。免費 Apple ID 簽署的 App 每 7 天需重簽；桌面小工具依賴 App Group，免費帳號下可能無法使用。
+
 ## 技術棧
 
 | 區域 | 技術 |
