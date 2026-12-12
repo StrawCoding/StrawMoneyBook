@@ -16,12 +16,18 @@ export async function configureNativeTabBar({ items, activeKey, tint }) {
   })
 }
 
+export async function onNativeTabBarHeight(handler) {
+  const handle = await NativeNav.addListener('tabBarHeight', (event) => handler(Number(event?.height ?? 0)))
+  return () => handle.remove()
+}
+
 export function setNativeTabActive(key) {
   return NativeNav.setActive({ key: key ?? null }).catch(() => {})
 }
 
-export function setNativeTabBarVisible(visible) {
-  return NativeNav.setVisible({ visible: Boolean(visible) }).catch(() => {})
+export async function setNativeTabBarVisible(visible) {
+  const result = await NativeNav.setVisible({ visible: Boolean(visible) })
+  return Number(result?.height ?? 0)
 }
 
 /** 回傳取消監聽函式。 */

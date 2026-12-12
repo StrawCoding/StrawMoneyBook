@@ -324,7 +324,11 @@ a[href]:focus-visible,
   animation: app-boot var(--anim-slow) var(--anim-spring);
 }
 
-/* iOS 原生 UITabBar：tab 高度已併入 safe-area（--navigation-bar-height），不再額外保留 Vue 導覽列的 100px。 */
+/* iOS 原生 UITabBar 浮在 WebView 之上：原生回報的高度（含 home indicator 區）取代 safe-area，
+   讓既有以 --navigation-bar-height 保留底部空間的版面自動避開 tab bar。 */
+html.native-tabbar {
+  --navigation-bar-height: var(--native-tabbar-height, var(--safe-area-bottom));
+}
 html.native-tabbar .app-shell {
   padding-bottom: calc(16px + var(--navigation-bar-height));
 }

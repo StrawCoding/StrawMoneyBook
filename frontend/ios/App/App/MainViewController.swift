@@ -12,8 +12,12 @@ class MainViewController: CAPBridgeViewController, UITabBarDelegate {
     private let tabBar = UITabBar()
     private var tabItems: [NativeTabItem] = []
     private var onSelect: ((String) -> Void)?
-    private var tabBarVisible = false
-    private var appliedInset: CGFloat = 0
+    private var wantsVisible = false
+    private var lastReportedHeight: CGFloat = -1
+
+    /// tab bar 目前佔用的高度（含 home indicator 區）；隱藏時為 0。變動時通知 JS 更新 CSS 保留空間。
+    var onHeightChange: ((CGFloat) -> Void)?
+    var tabBarHeight: CGFloat { tabBar.isHidden ? 0 : tabBar.frame.height }
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(HomeWidgetPlugin())
@@ -37,19 +41,15 @@ class MainViewController: CAPBridgeViewController, UITabBarDelegate {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        applyTabBarInset()
+        view.bringSubviewToFront(tabBar) // 確保在 WKWebView 內容之上
+        reportHeightIfNeeded()
     }
 
-    /// 以 additionalSafeAreaInsets 把 tab bar 高度併入 WebView 的 safe-area，
-    /// 讓既有 CSS（env(safe-area-inset-bottom) → --navigation-bar-height）自動避開 tab bar。
-    private func applyTabBarInset() {
-        let base = view.window?.safeAreaInsets.bottom ?? 0
-        let total = tabBar.sizeThatFits(CGSize(width: view.bounds.width, height: 0)).height
-        let target: CGFloat = tabBarVisible ? max(49, total - base) : 0
-        if abs(target - appliedInset) > 0.5 {
-            appliedInset = target
-            additionalSafeAreaInsets.bottom = target
-        }
+    private func reportHeightIfNeeded() {
+        let h = tabBarHeight.rounded()
+        guard h != lastReportedHeight else { return }
+        lastReportedHeight = h
+        onHeightChange?(h)
     }
 
     func configureTabBar(items: [NativeTabItem], activeKey: String?, tintHex: String?, onSelect: @escaping (String) -> Void) {
@@ -60,6 +60,7 @@ class MainViewController: CAPBridgeViewController, UITabBarDelegate {
         }
         if let tintHex, let color = UIColor(hex: tintHex) { tabBar.tintColor = color }
         setActiveTab(key: activeKey)
+        applyVisibility() // 先前要求的顯示狀態在設定完成後重新套用
     }
 
     func setActiveTab(key: String?) {
@@ -71,9 +72,15 @@ class MainViewController: CAPBridgeViewController, UITabBarDelegate {
     }
 
     func setTabBarVisible(_ visible: Bool) {
-        tabBarVisible = visible && !tabItems.isEmpty
-        tabBar.isHidden = !tabBarVisible
+        wantsVisible = visible
+        applyVisibility()
+    }
+
+    private func applyVisibility() {
+        tabBar.isHidden = !(wantsVisible && !tabItems.isEmpty)
         view.setNeedsLayout()
+        view.layoutIfNeeded()
+        reportHeightIfNeeded()
     }
 
     func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {

@@ -71,7 +71,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Capacitor } from '@capacitor/core'
 import BottomNav from '@/ui/components/layout/BottomNav.vue'
@@ -79,6 +79,7 @@ import { NAV_ITEMS } from '@/ui/components/layout/nav-items'
 import {
   configureNativeTabBar,
   isNativeTabBarEnabled,
+  onNativeTabBarHeight,
   onNativeTabSelected,
   setNativeTabActive,
   setNativeTabBarVisible,
@@ -122,15 +123,32 @@ const showWelcomePage = computed(() => shouldShowWelcomePage({
   routeName: route.name,
 }))
 const showGuidedFlow = computed(() => showWelcomePage.value || route.name === 'post-setup-intro')
-// iOS：導覽列改用原生 UITabBar（Apple 原生元件），Vue BottomNav 不渲染。
+// iOS：導覽列改用原生 UITabBar（Apple 原生元件）。原生設定成功前（或失敗時）仍顯示 Vue BottomNav，避免導覽列消失。
 const nativeTabBar = isNativeTabBarEnabled()
-const useVueBottomNav = !nativeTabBar
+const nativeTabReady = ref(false)
+const overlayOpen = ref(false)
+const useVueBottomNav = computed(() => !nativeTabBar || !nativeTabReady.value)
 const showMainNav = computed(() => hasLedgers.value && !isBooting.value && !showGuidedFlow.value && !hideBottomNav.value)
-let removeTabListener = null
+const showNativeTabBar = computed(() => nativeTabReady.value && showMainNav.value && !overlayOpen.value)
+const cleanups = []
+
+function applyNativeTabHeight(px) {
+  const root = document.documentElement
+  if (px > 0) root.style.setProperty('--native-tabbar-height', `${px}px`)
+  else root.style.removeProperty('--native-tabbar-height')
+}
+
+function watchOverlays() {
+  // 底部 sheet／對話框以 teleport 掛在 body；開啟時暫時收起原生 tab bar，避免蓋住 sheet 底部按鈕。
+  const probe = () => { overlayOpen.value = Boolean(document.querySelector('.app-overlay-sheet-mask')) }
+  const observer = new MutationObserver(probe)
+  observer.observe(document.body, { childList: true })
+  cleanups.push(() => observer.disconnect())
+  probe()
+}
 
 async function setupNativeTabBar() {
   if (!nativeTabBar) return
-  document.documentElement.classList.add('native-tabbar')
   const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()
   try {
     await configureNativeTabBar({
@@ -138,25 +156,39 @@ async function setupNativeTabBar() {
       activeKey: route.meta?.tab,
       tint: primary.startsWith('#') ? primary : null,
     })
-    removeTabListener = await onNativeTabSelected((key) => {
-      const target = NAV_ITEMS.find((item) => item.key === key)
-      if (target && route.meta?.tab !== key) void router.push(target.to)
-    })
-    await setNativeTabBarVisible(showMainNav.value)
+    cleanups.push(await onNativeTabBarHeight(applyNativeTabHeight))
+    try {
+      cleanups.push(await onNativeTabSelected((key) => {
+        const target = NAV_ITEMS.find((item) => item.key === key)
+        if (target && route.meta?.tab !== key) void router.push(target.to)
+      }))
+    } catch (error) {
+      console.warn('[native-nav] tab listener failed', error)
+    }
+    document.documentElement.classList.add('native-tabbar')
+    watchOverlays()
+    applyNativeTabHeight(await setNativeTabBarVisible(showNativeTabBar.value))
+    nativeTabReady.value = true // 之後 Vue BottomNav 才收起
   } catch (error) {
-    // 原生殼不支援時退回 Vue 導覽列不在此處理；僅記錄，避免啟動期例外。
-    console.warn('[native-nav] setup failed', error)
+    console.warn('[native-nav] setup failed, keep Vue bottom nav', error)
+    document.documentElement.classList.remove('native-tabbar')
   }
 }
 
 onMounted(() => { void setupNativeTabBar() })
 onBeforeUnmount(() => {
-  removeTabListener?.()
-  if (nativeTabBar) document.documentElement.classList.remove('native-tabbar')
+  cleanups.splice(0).forEach((fn) => fn())
+  if (nativeTabBar) {
+    document.documentElement.classList.remove('native-tabbar')
+    applyNativeTabHeight(0)
+  }
 })
 if (nativeTabBar) {
-  watch(() => route.meta?.tab, (key) => { void setNativeTabActive(key) })
-  watch(showMainNav, (visible) => { void setNativeTabBarVisible(visible) })
+  watch(() => route.meta?.tab, (key) => { if (nativeTabReady.value) void setNativeTabActive(key) })
+  watch(showNativeTabBar, (visible) => {
+    if (!nativeTabReady.value) return
+    void setNativeTabBarVisible(visible).then(applyNativeTabHeight).catch(() => {})
+  })
 }
 const {
   routeStageRef,

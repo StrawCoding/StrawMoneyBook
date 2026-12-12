@@ -65,3 +65,13 @@ test('iOS 導覽列改用原生 UITabBar 並與 Vue 共用導覽項目', () => {
   const bottom = readFileSync(new URL('../src/ui/components/layout/BottomNav.vue', import.meta.url), 'utf8')
   assert.match(bottom, /from '@\/ui\/components\/layout\/nav-items'/)
 })
+
+test('原生 tab bar 不得回灌 safe-area，且原生失敗時保留 Vue 導覽列', () => {
+  const vc = read('App/MainViewController.swift')
+  assert.doesNotMatch(vc, /additionalSafeAreaInsets/)
+  assert.match(vc, /onHeightChange/)
+  const app = readFileSync(new URL('../src/ui/App.vue', import.meta.url), 'utf8')
+  assert.match(app, /useVueBottomNav = computed\(\(\) => !nativeTabBar \|\| !nativeTabReady\.value\)/)
+  assert.match(app, /keep Vue bottom nav/)
+  assert.match(app, /--native-tabbar-height/)
+})

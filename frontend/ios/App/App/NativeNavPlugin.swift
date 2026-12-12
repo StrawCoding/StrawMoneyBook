@@ -25,10 +25,13 @@ public class NativeNavPlugin: CAPPlugin, CAPBridgedPlugin {
         let tint = call.getString("tint")
         DispatchQueue.main.async {
             guard let host = self.host else { return call.reject("host unavailable") }
+            host.onHeightChange = { [weak self] h in
+                self?.notifyListeners("tabBarHeight", data: ["height": Double(h)])
+            }
             host.configureTabBar(items: items, activeKey: active, tintHex: tint) { [weak self] key in
                 self?.notifyListeners("tabSelected", data: ["key": key])
             }
-            call.resolve()
+            call.resolve(["height": Double(host.tabBarHeight)])
         }
     }
 
@@ -44,7 +47,7 @@ public class NativeNavPlugin: CAPPlugin, CAPBridgedPlugin {
         let visible = call.getBool("visible") ?? true
         DispatchQueue.main.async {
             self.host?.setTabBarVisible(visible)
-            call.resolve()
+            call.resolve(["height": Double(self.host?.tabBarHeight ?? 0)])
         }
     }
 }
