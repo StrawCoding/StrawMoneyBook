@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*"
+    branches:
+      - fix/route-transition-jank # 暫時：首次驗證編譯，合併到 main 後移除
   workflow_dispatch:
 
 concurrency:
