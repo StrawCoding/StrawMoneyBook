@@ -304,7 +304,7 @@ async function assertAnalysisPageDarkTheme() {
   const state = await evalPage(`() => {
     const page = document.querySelector('[data-testid=analysis-page]')
     const panel = document.querySelector('[data-testid=analysis-page] .card.panel, [data-testid=analysis-big-numbers]')
-    const heading = document.querySelector('[data-testid=analysis-page] h2')
+    const heading = document.querySelector('.habitat-page-title, [data-testid=analysis-page] h2')
     const pieHole = document.querySelector('[data-testid=analysis-income-charts] .pie-hole, [data-testid=analysis-expense-charts] .pie-hole')
     const track = document.querySelector('[data-testid=analysis-income-charts] .bar-chart-track, [data-testid=analysis-expense-charts] .bar-chart-track, .budget-track, .time-bar-track')
     const muted = document.querySelector('[data-testid=analysis-income-charts] .muted, [data-testid=analysis-expense-charts] .muted, [data-testid=analysis-page] .count-chip')
@@ -559,7 +559,7 @@ async function assertExportChromeDarkTheme() {
     const page = document.querySelector('[data-testid=analysis-export-page]')
     const controls = document.querySelector('[data-testid=analysis-export-controls]')
     const captureHost = document.querySelector('[data-testid=analysis-export-capture-host]')
-    const heading = controls?.querySelector('h2')
+    const heading = document.querySelector('.habitat-page-title') || controls?.querySelector('h2')
     const pdfBtn = document.querySelector('[data-testid=analysis-export-pdf-btn]')
     const report = document.querySelector('[data-testid=analysis-report-document]')
     return {
@@ -771,6 +771,19 @@ async function exportPdfDirectAndAssert() {
   }`)
   assert.equal(clickState.ok, true, JSON.stringify(clickState))
   assert.equal(clickState.path, '/analysis', JSON.stringify(clickState))
+
+  // The export button opens a format menu (PDF / CSV) before exporting; pick PDF.
+  let pdfMenuState = { ok: false, reason: 'pdf menu not polled' }
+  for (let attempt = 0; attempt < 30 && !pdfMenuState.ok; attempt += 1) {
+    pdfMenuState = await evalPage(`() => {
+      const item = document.querySelector('[data-testid="analysis-export-menu-pdf"]')
+      if (!item) return { ok: false, reason: 'pdf menu item not rendered yet' }
+      item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }))
+      return { ok: true }
+    }`)
+    if (!pdfMenuState.ok) await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+  assert.equal(pdfMenuState.ok, true, JSON.stringify(pdfMenuState))
 
   let sawLightCapture = false
   for (let attempt = 0; attempt < 120; attempt += 1) {
