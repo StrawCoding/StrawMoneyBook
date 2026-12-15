@@ -19,7 +19,7 @@
       "versionDate": "2026-12-15T12:46:02.576Z",
       "versionDescription": "StrawMoneyBook 1.7.7",
       "downloadURL": "https://github.com/StrawCoding/StrawMoneyBook/releases/download/v1.7.7/StrawMoneyBook-1.7.7-unsigned.ipa",
-      "size": 5730688,
+      "size": 5739210,
       "minOSVersion": "15.0",
       "screenshotURLs": [],
       "versions": [
@@ -28,7 +28,7 @@
           "date": "2026-12-15T12:46:02.576Z",
           "localizedDescription": "StrawMoneyBook 1.7.7",
           "downloadURL": "https://github.com/StrawCoding/StrawMoneyBook/releases/download/v1.7.7/StrawMoneyBook-1.7.7-unsigned.ipa",
-          "size": 5730688,
+          "size": 5739210,
           "minOSVersion": "15.0"
         }
       ]
