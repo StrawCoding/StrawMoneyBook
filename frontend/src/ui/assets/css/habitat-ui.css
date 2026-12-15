@@ -1088,10 +1088,10 @@ html[data-ui-layout='modern'] .settings-page .item-icon {
   border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
 
-/* 請款單列表：避免 stack 進場動畫在 WebView／減少動態下整段透明 */
-[data-testid='claim-sheet-list-view'].claim-sheet-list-page,
-[data-testid='claim-sheet-list-view'] .habitat-stack > .habitat-flow-section,
-[data-testid='claim-sheet-list-view'] .habitat-stack > * {
+/* 報銷與請款頁（含請款單階段）：避免 stack 進場動畫在 WebView／減少動態下整段透明 */
+[data-testid='claim-flow-view'] .habitat-stack,
+[data-testid='claim-flow-view'] .habitat-stack > .habitat-flow-section,
+[data-testid='claim-flow-view'] .habitat-stack > * {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;

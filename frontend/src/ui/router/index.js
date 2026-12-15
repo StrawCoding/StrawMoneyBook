@@ -387,8 +387,8 @@ const router = createRouter({
     {
       name: 'reimbursements',
       path: '/reimbursements',
-      component: () => import('@/ui/views/reimbursements/ReimbursementListPage.vue'),
-      meta: { tab: 'home' },
+      component: () => import('@/ui/views/claims/ClaimFlowPage.vue'),
+      meta: { tab: 'home', transitionKey: 'claim-flow' },
     },
     {
       name: 'reimbursement-advance-manage',
@@ -405,8 +405,8 @@ const router = createRouter({
     {
       name: 'claim-sheets',
       path: '/claim-sheets',
-      component: () => import('@/ui/views/claims/ClaimSheetListPage.vue'),
-      meta: { tab: 'home', transitionKey: 'claim-sheets' },
+      component: () => import('@/ui/views/claims/ClaimFlowPage.vue'),
+      meta: { tab: 'home', transitionKey: 'claim-flow' },
     },
     {
       name: 'claim-sheet-edit',

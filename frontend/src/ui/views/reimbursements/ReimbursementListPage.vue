@@ -1,12 +1,5 @@
 <template>
-  <HabitatPageShell
-    :title="t('reimbursement.list_title')"
-    :kicker="t('reimbursement.habitat_hello')"
-    test-id="reimbursement-list-view"
-    back-to="/features"
-  >
-
-    <ClaimFlowSummary active="pending" :claims="claimDashboard.claims" />
+  <div class="claim-flow-embedded" data-testid="reimbursement-list-view">
 
     <section class="habitat-flow-section summary">
       <div class="row">
@@ -354,17 +347,15 @@
         </button>
       </template>
     </InputBottomSheet>
-  </HabitatPageShell>
+  </div>
 </template>
 
 <script setup>
-import HabitatPageShell from '@/ui/components/layout/HabitatPageShell.vue'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, TransitionGroup, watch } from 'vue'
+import { computed, inject, onActivated, onBeforeUnmount, onMounted, reactive, ref, TransitionGroup, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import InputBottomSheet from '@/ui/components/common/InputBottomSheet.vue'
 import MoneyText from '@/ui/components/common/MoneyText.vue'
-import ClaimFlowSummary from '@/ui/components/claims/ClaimFlowSummary.vue'
 import CustomSelect from '@/ui/components/common/CustomSelect.vue'
 import { useReimbursementStore } from '@/ui/stores/reimbursement.store'
 import { useUiStore } from '@/ui/stores/ui.store'
@@ -373,7 +364,6 @@ import { useAccountStore } from '@/ui/stores/account.store'
 import { useCategoryStore } from '@/ui/stores/category.store'
 import { useLedgerStore } from '@/ui/stores/ledger.store'
 import { saveClaimSheetDraftSession } from '@/ui/views/claims/claim-sheet-import-draft-session'
-import { loadReimbursementDashboard } from '@/core/services/reimbursement.service'
 import { isFreeTier } from '@/core/services/membership.service'
 import { useI18n, resolveIntlLocale } from '@/ui/services/i18n.service'
 import { confirmAction } from '@/ui/services/native-ui.service'
@@ -441,7 +431,7 @@ const selectedByTab = reactive({
 })
 
 const rowMenuTx = ref(null)
-const claimDashboard = ref({ claims: [] })
+const claimFlow = inject('claimFlow', null)
 const ROW_LONG_PRESS_MS = 450
 let rowPressTimer = null
 let rowLongPressed = false
@@ -536,14 +526,21 @@ const copyLedgerOptions = computed(() => {
   return (ledgerStore.ledgers ?? []).filter((item) => item.id !== ledgerStore.activeLedgerId)
 })
 
-async function reloadClaimDashboard() {
-  if (!ledgerStore.activeLedgerId) return
-  try {
-    claimDashboard.value = await loadReimbursementDashboard(ledgerStore.activeLedgerId)
-  } catch {
-    claimDashboard.value = { claims: [] }
-  }
+function reloadClaimDashboard() {
+  return claimFlow?.reload?.() ?? Promise.resolve()
 }
+
+let reimbursementActivatedOnce = false
+
+// Kept alive by ClaimFlowPage: refresh when coming back from another stage (selection is preserved).
+onActivated(() => {
+  if (!reimbursementActivatedOnce) {
+    reimbursementActivatedOnce = true
+    return
+  }
+  void reimbursementStore.load()
+  void reloadClaimDashboard()
+})
 
 onMounted(() => {
   void reloadClaimDashboard()
@@ -1257,10 +1254,6 @@ watch(tab, () => {
   closeActionSheet()
 })
 
-watch(() => ledgerStore.activeLedgerId, () => {
-  claimDashboard.value = { claims: [] }
-  void reloadClaimDashboard()
-})
 
 function onRequestCloseOverlay(event) {
   if (rowMenuTx.value) {

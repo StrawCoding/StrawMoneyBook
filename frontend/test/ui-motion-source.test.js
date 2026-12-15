@@ -28,14 +28,14 @@ test('BottomNav active tab pop animation', () => {
 
 test('claim list habitat stack disables move-in stuck transparent state', () => {
   const habitatCss = readFileSync(resolve(import.meta.dirname, '../src/ui/assets/css/habitat-ui.css'), 'utf8')
-  assert.match(habitatCss, /\[data-testid='claim-sheet-list-view'\] \.habitat-stack > \*/)
+  assert.match(habitatCss, /\[data-testid='claim-flow-view'\] \.habitat-stack > \*/)
   assert.match(habitatCss, /opacity: 1 !important/)
 
-  const claim = readFileSync(
-    resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetListPage.vue'),
+  const flowPage = readFileSync(
+    resolve(import.meta.dirname, '../src/ui/views/claims/ClaimFlowPage.vue'),
     'utf8',
   )
-  assert.match(claim, /root-class="claim-sheet-list-page"/)
+  assert.match(flowPage, /test-id="claim-flow-view"/)
 })
 
 test('claim list uses static ul; reimbursement keeps motion-list TransitionGroup', () => {

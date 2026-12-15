@@ -98,6 +98,54 @@ await ensurePlaywrightChromium()
 try {
   await runPlaywrightCli(['open', `${baseUrl}/`], { raw: true })
   await completeOnboarding()
+  // One page for the whole flow: switching stages must not add history entries.
+  await runPlaywrightCli(['goto', `${baseUrl}/features`])
+  await delay(1200)
+  await runPlaywrightCli(['click', '[data-testid=feature-link-reimbursements]'])
+  await delay(1200)
+  const stagePath = async () => evalPage(`() => ({
+    path: location.pathname + location.search,
+    active: document.querySelector('.claim-flow-stage.on')?.getAttribute('data-testid') ?? '',
+    reimb: Boolean(document.querySelector('[data-testid=reimbursement-list-view]')),
+    claims: Boolean(document.querySelector('[data-testid=claim-sheet-list-view]')),
+    title: document.querySelectorAll('.habitat-page-title').length,
+  })`)
+  let st = await stagePath()
+  assert.equal(st.path, '/reimbursements', JSON.stringify(st))
+  assert.equal(st.reimb, true, JSON.stringify(st))
+  if (process.env.SMB_SHOT_DIR) await runPlaywrightCli(['screenshot', '--filename', `${process.env.SMB_SHOT_DIR}/flow-pending.png`])
+  const histBefore = await evalPage(`() => history.length`)
+  // Local state (the 已報銷 sub-tab) must survive a round trip: stage bodies are kept alive.
+  await runPlaywrightCli(['click', '.tab-row .btn >> nth=1'])
+  await delay(300)
+  await runPlaywrightCli(['click', '[data-testid=claim-flow-claiming]'])
+  await delay(900)
+  st = await stagePath()
+  assert.equal(st.path, '/claim-sheets', JSON.stringify(st))
+  assert.equal(st.claims, true, JSON.stringify(st))
+  assert.equal(st.reimb, false, JSON.stringify(st))
+  assert.equal(st.title, 1, `single page title ${JSON.stringify(st)}`)
+  if (process.env.SMB_SHOT_DIR) await runPlaywrightCli(['screenshot', '--filename', `${process.env.SMB_SHOT_DIR}/flow-claiming.png`])
+  await runPlaywrightCli(['click', '[data-testid=claim-flow-settled]'])
+  await delay(900)
+  st = await stagePath()
+  assert.equal(st.path, '/claim-sheets?tab=completed', JSON.stringify(st))
+  assert.equal(st.active, 'claim-flow-settled', JSON.stringify(st))
+  await runPlaywrightCli(['click', '[data-testid=claim-flow-pending]'])
+  await delay(900)
+  st = await stagePath()
+  assert.equal(st.path, '/reimbursements', JSON.stringify(st))
+  assert.equal(st.reimb, true, JSON.stringify(st))
+  const histAfter = await evalPage(`() => history.length`)
+  const subTab = await evalPage(`() => [...document.querySelectorAll('.tab-row .btn')].findIndex((b) => b.classList.contains('primary'))`)
+  assert.equal(subTab, 1, `reimbursed sub-tab must survive a stage round trip (got ${subTab})`)
+  assert.equal(histAfter, histBefore, `stage switches must not push history (${histBefore} -> ${histAfter})`)
+  await runPlaywrightCli(['go-back'])
+  await delay(900)
+  st = await stagePath()
+  assert.equal(st.path, '/features', `back from any stage must leave the flow ${JSON.stringify(st)}`)
+  console.log('PASS: three stages share one page; switching adds no history; back leaves to /features')
+
   await runPlaywrightCli(['goto', `${baseUrl}/reimbursements`])
   await delay(1800)
 
@@ -180,6 +228,7 @@ try {
   if (process.env.SMB_SHOT_DIR) await runPlaywrightCli(['screenshot', '--filename', `${process.env.SMB_SHOT_DIR}/reimb-select.png`])
   console.log('PASS: checking a row shows the action bar above bottom nav, row has no background')
 
+
   await runPlaywrightCli(['click', '[data-testid=reimbursement-bar-add-claim]'])
   await delay(2000)
   const claim = await evalPage(`() => ({
@@ -191,6 +240,31 @@ try {
   assert.equal(claim.sheet, true, JSON.stringify(claim))
   assert.equal(claim.steps, 3, JSON.stringify(claim))
   console.log('PASS: add-to-claim opens the claim wizard')
+
+  // Second time: the claim stage is already alive, so the wizard must open via activation.
+  await runPlaywrightCli(['click', '[data-testid=claim-wizard-back], button:has-text("取消"), button:has-text("Cancel")']).catch(() => {})
+  await evalPage(`() => { window.dispatchEvent(new Event('app:request-close-overlay')); return true }`)
+  await delay(500)
+  await runPlaywrightCli(['click', '[data-testid=claim-flow-pending]'])
+  await delay(1200)
+  await evalPage(`() => {
+    const store = document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get('reimbursement')
+    store.pendingItems = [{ id: 't9', category_name: 'Taxi', amount_minor: -50000, is_reimbursable: 1, reimbursed_minor: 0, occurred_at: new Date().toISOString(), note: '', type: 'expense' }]
+    return true
+  }`)
+  await delay(400)
+  await runPlaywrightCli(['click', '.entry-select >> nth=0'])
+  await runPlaywrightCli(['click', '[data-testid=reimbursement-bar-add-claim]'])
+  await delay(1500)
+  const again = await evalPage(`() => ({
+    path: location.pathname,
+    query: location.search,
+    sheet: Boolean(document.querySelector('[data-testid=claim-create-title]')),
+  })`)
+  assert.equal(again.path, '/claim-sheets', JSON.stringify(again))
+  assert.equal(again.sheet, true, `wizard must open when the claim stage is reactivated ${JSON.stringify(again)}`)
+  assert.equal(again.query.includes('create'), false, `create flag must be consumed ${JSON.stringify(again)}`)
+  console.log('PASS: add-to-claim opens the wizard again after the claim stage was kept alive')
 } finally {
   preview.kill('SIGTERM')
   await runPlaywrightCli(['close']).catch(() => {})

@@ -48,6 +48,10 @@ const loanListSource = readFileSync(
   resolve(import.meta.dirname, '../src/ui/views/loans/LoanListPage.vue'),
   'utf8',
 )
+const claimFlowPageSource = readFileSync(
+  resolve(import.meta.dirname, '../src/ui/views/claims/ClaimFlowPage.vue'),
+  'utf8',
+)
 const claimSheetListSource = readFileSync(
   resolve(import.meta.dirname, '../src/ui/views/claims/ClaimSheetListPage.vue'),
   'utf8',
@@ -151,7 +155,9 @@ test('SMB-178 create buttons use habitat toolbar or panel-head (not legacy page-
     settingsLedgerSource,
   }
   for (const [name, source] of Object.entries(sourceByName)) {
-    assert.match(source, /HabitatPageShell/, `${name} uses HabitatPageShell`)
+    // The claim list is an embedded stage body; its shell lives in ClaimFlowPage.
+    const shellSource = name === 'claimSheetListSource' ? claimFlowPageSource : source
+    assert.match(shellSource, /HabitatPageShell/, `${name} uses HabitatPageShell`)
     const hasToolbarPrimary = /<template #toolbar>[\s\S]*?class="btn primary"/.test(source)
     const hasPanelPrimary = /<header class="row panel-head">(?:(?!<\/header>)[\s\S])*<button class="btn primary"/.test(source)
     assert.ok(hasToolbarPrimary || hasPanelPrimary, `${name} exposes primary create in toolbar or panel-head`)

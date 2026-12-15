@@ -7,6 +7,9 @@ const viewsDir = resolve(import.meta.dirname, '../src/ui/views')
 
 /** Embedded bookkeeping bodies or wizard step panels — no own shell. */
 const EMBEDDED_OR_STEP = new Set([
+  // Stage bodies hosted by ClaimFlowPage (which owns the HabitatPageShell).
+  'ReimbursementListPage.vue',
+  'ClaimSheetListPage.vue',
   'AiAutoBookkeepingPage.vue',
   'QuickAddPage.vue',
   'QnaBookkeepingPage.vue',

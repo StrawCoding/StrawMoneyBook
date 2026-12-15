@@ -24,6 +24,7 @@
         v-for="stage in stages"
         :key="stage.key"
         :to="stage.to"
+        replace
         class="claim-flow-stage"
         :class="{ on: stage.key === active }"
         :aria-current="stage.key === active ? 'page' : undefined"

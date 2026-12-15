@@ -38,7 +38,8 @@ StrawMoneyBook 的特色不在單一功能，而在於把同一筆金流後續�
 - 借出 / 借入可形成待追蹤債權債務
 - 暫時存起來的錢可放進存錢罐，不混入可支配餘額
 - 請款單可匯入報銷資料並在完成後回寫狀態
-- 報銷與請款單 UX（v1.7.7）：兩頁共用 `ClaimFlowSummary`（回收進度環＋待報銷／請款中／已入帳三段導覽）；報銷列表每列常駐 checkbox（選取狀態只以 checkbox 顯示，列不加底色），勾選後底部出現動作列（作廢／標記已報銷／加入請款單，後者寫入請款單草稿 session 並開啟建立流程）；長按列（或右鍵、Shift+F10）開啟更多動作 sheet（自訂金額／標記已報銷／調整）；新增請款單為三步驟精靈（選項目、對象與標題、確認），`data-testid="claim-create-submit"` 僅在最後一步
+- 報銷與請款單合併為同一頁（`ClaimFlowPage`，路由 `/reimbursements` 與 `/claim-sheets` 共用元件與 `transitionKey: 'claim-flow'`）：待報銷／請款中／已入帳三段以 `router.replace` 切換，不新增歷史紀錄，返回鍵直接離開流程、不再在兩頁間循環；標題與流程摘要只出現一次，階段內容為內嵌的 `ReimbursementListPage`／`ClaimSheetListPage`
+- 報銷與請款單 UX（v1.7.7）：共用 `ClaimFlowSummary`（回收進度環＋待報銷／請款中／已入帳三段導覽）；報銷列表每列常駐 checkbox（選取狀態只以 checkbox 顯示，列不加底色），勾選後底部出現動作列（作廢／標記已報銷／加入請款單，後者寫入請款單草稿 session 並開啟建立流程）；長按列（或右鍵、Shift+F10）開啟更多動作 sheet（自訂金額／標記已報銷／調整）；新增請款單為三步驟精靈（選項目、對象與標題、確認），`data-testid="claim-create-submit"` 僅在最後一步
 - 預算顯示頁（v1.7.7）：第一屏為剩餘金額進度環、預算／已用與今日額度；發薪週期的上一期／本期／下一期為獨立一行的群組；分類（預設）／月曆／每日為分段切換。分類分段：有共同預算池時只列池（含「未入池項目」）並點入子頁 `/budget/pool/:id` 顯示池內子項目；沒有池時直接列子項目
 - SMB-259 後請款單導入報銷／借出可為每筆已選項目設定「本次請款金額」（預設為待請款／剩餘未收回全額，須 > 0 且 ≤ 可用上限）；請款單建立／編輯表單亦可直接逐筆調整本次請款金額（不必只在導入選取頁設定）；新建草稿 session 分別保存 `importAmountOverrides` / `borrowLoanImportAmountOverrides`；SMB-255 草稿自動同步在來源 pending 下降時只下修（cap）已設定的分批金額，不自動上調至全額；完成請款後來源交易 `reimbursed_minor` 依 claim item 實際金額累計，剩餘可再導入下一張請款單
 - SMB-255 / v1.3.35 後草稿請款單會自動同步導入報銷項目：當來源可報銷交易修改 `reimburse_target_minor`、刪除、取消可報銷、直接報銷入帳或 pending 金額變 0 時，`claim-sheet-draft-sync.service.js` 的 `reconcileDraftClaimSheetImportItems` 會只更新 `status='draft'` 請款單內對應的 reimbursement import items（更新 `amount_minor` / 描述或移除幽靈項目）並 `recomputeReimbursementTotal`；`paid` 請款單不受影響；`getReimbursementDetail` 載入草稿時亦會 lazy reconcile 作為安全網

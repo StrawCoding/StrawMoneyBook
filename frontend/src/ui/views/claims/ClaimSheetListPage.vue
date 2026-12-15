@@ -1,13 +1,5 @@
 <template>
-  <HabitatPageShell
-    :title="t('claim_sheet.list_title')"
-    :kicker="t('claim_sheet.habitat_hello')"
-    test-id="claim-sheet-list-view"
-    root-class="claim-sheet-list-page"
-    back-to="/features"
-  >
-
-    <ClaimFlowSummary :active="activeClaimPage === 'completed' ? 'settled' : 'claiming'" :claims="dashboard.claims" />
+  <div class="claim-flow-embedded claim-sheet-list-page" data-testid="claim-sheet-list-view">
 
     <section class="habitat-flow-section">
       <header class="row panel-head">
@@ -126,15 +118,13 @@
       @remove="removeEditingManualItem"
     />
 
-  </HabitatPageShell>
+  </div>
 </template>
 
 <script setup>
-import HabitatPageShell from '@/ui/components/layout/HabitatPageShell.vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import InputBottomSheet from '@/ui/components/common/InputBottomSheet.vue'
-import ClaimFlowSummary from '@/ui/components/claims/ClaimFlowSummary.vue'
 import ClaimSheetDraftForm from '@/ui/components/claims/ClaimSheetDraftForm.vue'
 import ClaimSheetManualItemSheet from '@/ui/components/claims/ClaimSheetManualItemSheet.vue'
 import MoneyText from '@/ui/components/common/MoneyText.vue'
@@ -210,6 +200,7 @@ const manualItemSheetRef = ref(null)
 const creating = ref(false)
 const activeClaimPage = ref('active')
 const wizardStep = ref(1)
+const claimFlow = inject('claimFlow', null)
 const createForm = reactive({
   editingClaimId: '',
   title: '',
@@ -398,8 +389,30 @@ const createSubmitHint = computed(() => {
   return t('claim_sheet.form.hint_check_amounts')
 })
 
+// Keep the shared flow summary in step with this page's claims.
+watch(() => dashboard.value.claims, (claims) => claimFlow?.setClaims?.(claims))
+
 watch(isCreateOpen, (open) => {
   if (open) wizardStep.value = 1
+})
+
+// ClaimFlowPage keeps this stage alive, so "?create=1" (from the reimbursement stage) arrives on activation.
+async function openCreateFromQuery() {
+  if (String(route.query.create ?? '').trim() !== '1') return false
+  restoreCreateFormFromSession()
+  isCreateOpen.value = true
+  const nextQuery = { ...route.query }
+  delete nextQuery.create
+  await router.replace({ name: 'claim-sheets', query: nextQuery })
+  return true
+}
+
+onActivated(() => {
+  // First activation runs right after onMounted, which does its own bootstrap.
+  if (!createSheetBootstrapReady.value) return
+  syncActiveClaimPageFromRoute()
+  void reloadDashboard()
+  void openCreateFromQuery()
 })
 
 onMounted(async () => {
@@ -408,14 +421,7 @@ onMounted(async () => {
   await Promise.all([reloadDashboard(), reimbursementStore.load(), accountStore.load(), categoryStore.load()])
   await reloadImportableTxs()
   createSheetBootstrapReady.value = true
-  if (String(route.query.create ?? '').trim() === '1') {
-    restoreCreateFormFromSession()
-    isCreateOpen.value = true
-    const nextQuery = { ...route.query }
-    delete nextQuery.create
-    await router.replace({ name: 'claim-sheets', query: nextQuery })
-    return
-  }
+  if (await openCreateFromQuery()) return
   if (!String(route.query.edit ?? '').trim() && !isEditingCreateForm.value && !isCreateOpen.value) {
     resetCreateForm()
   }

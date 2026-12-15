@@ -32,10 +32,15 @@ test('app supports stable route transition keys for same-page state switches', (
   )
 })
 
-test('claim sheet list route uses a stable transition key', () => {
+test('reimbursements and claim sheets share one page component and one stable transition key', () => {
+  // Same component + same key: switching stages (router.replace) never remounts or adds history.
   assert.match(
     routerSource,
-    /name: 'claim-sheets'[\s\S]*meta: \{ tab: 'home', transitionKey: 'claim-sheets' \}/,
+    /name: 'reimbursements'[\s\S]*?ClaimFlowPage\.vue[\s\S]*?transitionKey: 'claim-flow'/,
+  )
+  assert.match(
+    routerSource,
+    /name: 'claim-sheets'[\s\S]*?ClaimFlowPage\.vue[\s\S]*?transitionKey: 'claim-flow'/,
   )
 })
 
