@@ -64,6 +64,12 @@ const router = createRouter({
       meta: { tab: 'budget' },
     },
     {
+      name: 'budget-pool',
+      path: '/budget/pool/:id',
+      component: () => import('@/ui/views/BudgetPoolPage.vue'),
+      meta: { tab: 'budget' },
+    },
+    {
       name: 'budget-settings',
       path: '/budget/settings',
       component: () => import('@/ui/views/budgeting.vue'),

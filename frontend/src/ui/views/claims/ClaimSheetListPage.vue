@@ -7,47 +7,13 @@
     back-to="/features"
   >
 
+    <ClaimFlowSummary :active="activeClaimPage === 'completed' ? 'settled' : 'claiming'" :claims="dashboard.claims" />
+
     <section class="habitat-flow-section">
       <header class="row panel-head">
         <h3>{{ t('claim_sheet.title') }}</h3>
         <button class="btn primary" data-testid="claim-create-open" @click="openCreateSheet">{{ t('claim_sheet.create') }}</button>
       </header>
-
-      <div class="summary-grid">
-        <div class="summary-item">
-          <small class="muted">{{ t('claim_sheet.summary.count') }}</small>
-          <strong>{{ dashboard.claims.length }}</strong>
-        </div>
-        <div class="summary-item">
-          <small class="muted">{{ t('claim_sheet.summary.pending') }}</small>
-          <MoneyText :value-minor="pendingClaimMinor" />
-        </div>
-        <div class="summary-item">
-          <small class="muted">{{ t('claim_sheet.summary.importable') }}</small>
-          <MoneyText :value-minor="reimbursementStore.pendingTotalMinor" />
-        </div>
-      </div>
-    </section>
-
-    <section class="habitat-flow-section">
-      <div class="row claim-tabs">
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: activeClaimPage === 'active' }"
-          @click="selectClaimTab('active')"
-        >
-          {{ t('claim_sheet.tab.active') }} ({{ activeClaims.length }})
-        </button>
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: activeClaimPage === 'completed' }"
-          @click="selectClaimTab('completed')"
-        >
-          {{ t('claim_sheet.tab.completed') }} ({{ completedClaims.length }})
-        </button>
-      </div>
 
       <ul class="claim-list" data-testid="claim-sheet-list">
         <li v-for="claim in visibleClaims" :key="claim.id" class="claim-item">
@@ -110,6 +76,7 @@
         :imported-borrow-loan-items="importedBorrowLoanItems"
         :imported-total-minor="importedTotalMinor"
         :imported-borrow-loan-total-minor="importedBorrowLoanTotalMinor"
+        :step="wizardStep"
         @add-manual="openNewManualItemEditor"
         @edit-manual="openManualItemEditor"
         @open-import-reimburse="openImportPageFromCreateSheet"
@@ -119,10 +86,22 @@
       />
       <template #footer>
         <div class="claim-create-footer stack">
-          <p v-if="!canCreateClaim && createSubmitHint" class="muted claim-create-footer-hint">{{ createSubmitHint }}</p>
+          <p v-if="wizardHint" class="muted claim-create-footer-hint">{{ wizardHint }}</p>
           <div class="row">
-            <button type="button" class="btn" @click="closeCreateSheet">{{ t('common.cancel') }}</button>
+            <button v-if="wizardStep === 1" type="button" class="btn" @click="closeCreateSheet">{{ t('common.cancel') }}</button>
+            <button v-else type="button" class="btn" data-testid="claim-wizard-back" @click="wizardStep -= 1">{{ t('claim_sheet.wizard.back') }}</button>
             <button
+              v-if="wizardStep < 3"
+              type="button"
+              class="btn primary"
+              data-testid="claim-wizard-next"
+              :disabled="!canAdvanceWizard"
+              @click="wizardStep += 1"
+            >
+              {{ t('claim_sheet.wizard.next') }}
+            </button>
+            <button
+              v-else
               type="button"
               class="btn primary"
               data-testid="claim-create-submit"
@@ -155,6 +134,7 @@ import HabitatPageShell from '@/ui/components/layout/HabitatPageShell.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import InputBottomSheet from '@/ui/components/common/InputBottomSheet.vue'
+import ClaimFlowSummary from '@/ui/components/claims/ClaimFlowSummary.vue'
 import ClaimSheetDraftForm from '@/ui/components/claims/ClaimSheetDraftForm.vue'
 import ClaimSheetManualItemSheet from '@/ui/components/claims/ClaimSheetManualItemSheet.vue'
 import MoneyText from '@/ui/components/common/MoneyText.vue'
@@ -229,6 +209,7 @@ const editingManualItemId = ref('')
 const manualItemSheetRef = ref(null)
 const creating = ref(false)
 const activeClaimPage = ref('active')
+const wizardStep = ref(1)
 const createForm = reactive({
   editingClaimId: '',
   title: '',
@@ -249,12 +230,6 @@ const entryTypeOptions = computed(() => [
 const claimCategoryLookup = computed(() => buildClaimCategoryLookup(categoryStore.categories))
 
 const isEditingCreateForm = computed(() => Boolean(String(createForm.editingClaimId ?? '').trim()))
-
-const pendingClaimMinor = computed(() => {
-  return dashboard.value.claims
-    .filter((item) => !isClaimFullyPaid(item) && item.status !== 'rejected')
-    .reduce((sum, item) => sum + claimRemainingMinor(item), 0)
-})
 
 const activeClaims = computed(() => {
   return dashboard.value.claims.filter((item) => !isClaimFullyPaid(item))
@@ -390,6 +365,24 @@ const canCreateClaim = computed(() => {
   return hasTitle && (hasImported || hasManual) && manualCategoriesReady && importedAmountsValid
 })
 
+const hasDraftItems = computed(() => {
+  const hasImported = importedItems.value.length > 0 || importedBorrowLoanItems.value.length > 0
+  return hasImported || createForm.manualItems.some((item) => Number(item.amountMajor ?? 0) > 0)
+})
+
+const canAdvanceWizard = computed(() => {
+  if (wizardStep.value === 1) return hasDraftItems.value
+  if (wizardStep.value === 2) return Boolean(String(createForm.title ?? '').trim())
+  return true
+})
+
+const wizardHint = computed(() => {
+  if (wizardStep.value === 1 && !hasDraftItems.value) return t('claim_sheet.form.hint_need_item')
+  if (wizardStep.value === 2 && !canAdvanceWizard.value) return t('claim_sheet.form.hint_need_title')
+  if (wizardStep.value === 3 && !canCreateClaim.value) return createSubmitHint.value
+  return ''
+})
+
 const createSubmitHint = computed(() => {
   if (canCreateClaim.value) return ''
   if (!String(createForm.title ?? '').trim()) return t('claim_sheet.form.hint_need_title')
@@ -403,6 +396,10 @@ const createSubmitHint = computed(() => {
   })
   if (!manualCategoriesReady) return t('claim_sheet.form.hint_need_category')
   return t('claim_sheet.form.hint_check_amounts')
+})
+
+watch(isCreateOpen, (open) => {
+  if (open) wizardStep.value = 1
 })
 
 onMounted(async () => {
@@ -680,19 +677,6 @@ function normalizeClaimTab(tab) {
 
 function syncActiveClaimPageFromRoute() {
   activeClaimPage.value = normalizeClaimTab(route.query.tab)
-}
-
-async function selectClaimTab(tab) {
-  const nextTab = normalizeClaimTab(tab)
-  activeClaimPage.value = nextTab
-  const nextQuery = { ...route.query }
-  delete nextQuery.edit
-  if (nextTab === 'completed') {
-    nextQuery.tab = 'completed'
-  } else {
-    delete nextQuery.tab
-  }
-  await router.replace({ name: 'claim-sheets', query: nextQuery })
 }
 
 function openCreateSheet() {

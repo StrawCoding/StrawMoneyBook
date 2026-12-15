@@ -12,8 +12,10 @@ async (page) => {
   await navigateToDisplay()
 
   await page.waitForSelector('[data-testid="budget-display-page"]')
-  await page.waitForSelector('[data-testid="budget-month-calendar"]')
+  await page.waitForSelector('[data-testid="budget-display-summary"]')
   await page.waitForSelector('[data-testid="budget-category-table"]')
+  await page.locator('[data-testid="budget-display-view-calendar"]').click()
+  await page.waitForSelector('[data-testid="budget-month-calendar"]')
   await page.waitForSelector('[data-testid="bottom-nav"]')
   await page.locator('[data-testid="budget-display-settings"]').click()
   await page.waitForURL(/\/budget\/settings/)
@@ -25,12 +27,22 @@ async (page) => {
   await navigateToDisplay()
 
   await page.waitForSelector('[data-testid="budget-display-period-previous"]')
+  const navRow = await page.evaluate(() => {
+    const nav = document.querySelector('[data-testid="budget-display-period-nav"]')
+    const title = document.querySelector('.budget-display-page header h3')
+    const r = nav.getBoundingClientRect()
+    const btns = [...nav.querySelectorAll('.btn')].map((b) => b.getBoundingClientRect().top)
+    return { top: r.top, titleBottom: title.getBoundingClientRect().bottom, sameRow: Math.max(...btns) - Math.min(...btns) < 2 }
+  })
+  if (!navRow.sameRow || navRow.top < navRow.titleBottom) throw new Error(`period nav must be one row below the title ${JSON.stringify(navRow)}`)
+  await page.locator('[data-testid="budget-display-view-calendar"]').click()
   await page.waitForSelector('[data-testid="budget-month-calendar"]')
   const fadedCount = await page.locator('.day-cell.faded').count()
   if (fadedCount < 1) throw new Error('pay-cycle calendar should fade days outside the current period')
   const inPeriodDay = page.locator('.day-cell[data-in-period="true"]:not(.empty)').first()
   await inPeriodDay.click()
   await page.waitForSelector('[data-testid="budget-day-detail"]')
+  await page.locator('[data-testid="budget-display-view-category"]').click()
 
   const tableText = String(await page.locator('[data-testid="budget-category-table"]').innerText())
   if (!tableText.includes(categoryName)) throw new Error(`category table missing ${categoryName}\n${tableText}`)
@@ -42,12 +54,23 @@ async (page) => {
   await addExpenseForCurrentCategory(321, poolChildName)
   await page.goto(`${baseOrigin}/budget`, { waitUntil: 'domcontentloaded', timeout: 10000 })
   await navigateToDisplay()
+  // Pool overview: pools are listed, child items live on the pool sub page.
+  const overviewText = String(await page.locator('[data-testid="budget-category-table"]').innerText())
+  if (!/日池|Daily|日次/u.test(overviewText)) {
+    throw new Error(`daily pool row missing on overview\n${overviewText}`)
+  }
+  if (await page.locator('[data-testid^="budget-category-item-"]').count()) {
+    throw new Error('overview with pools must not list child items')
+  }
+  await page.locator('[data-testid^="budget-category-container-"]').first().click()
+  await page.waitForURL(/\/budget\/pool\//)
+  await page.waitForSelector('[data-testid="budget-pool-page"]')
   const poolTable = String(await page.locator('[data-testid="budget-category-table"]').innerText())
   if (!/共用日池|Shared Daily Pool|日プール共有/u.test(poolTable)) {
-    throw new Error(`daily pool child label missing\n${poolTable}`)
+    throw new Error(`daily pool child label missing on pool page\n${poolTable}`)
   }
   if (!poolTable.includes(poolChildName)) {
-    throw new Error(`daily pool child ${poolChildName} missing\n${poolTable}`)
+    throw new Error(`daily pool child ${poolChildName} missing on pool page\n${poolTable}`)
   }
   if (!/321/.test(poolTable)) {
     throw new Error(`daily pool child should show period spent 321\n${poolTable}`)
@@ -59,6 +82,15 @@ async (page) => {
   if (childProgress < 2) {
     throw new Error(`daily pool parent and child should both show progress bars, got ${childProgress}`)
   }
+
+  // Reload straight onto the pool page: content must appear (no empty flash / redirect).
+  const poolUrl = page.url()
+  await page.goto(poolUrl, { waitUntil: 'domcontentloaded', timeout: 10000 })
+  await page.waitForSelector('[data-testid="budget-category-table"]')
+  if (!new URL(page.url()).pathname.startsWith('/budget/pool/')) throw new Error(`pool page reload redirected to ${page.url()}`)
+  // Unknown pool id goes back to the overview.
+  await page.goto(`${baseOrigin}/budget/pool/does-not-exist`, { waitUntil: 'domcontentloaded', timeout: 10000 })
+  await page.waitForURL((url) => url.pathname === '/budget', { timeout: 8000 })
 
   function assert(condition, message) {
     if (!condition) throw new Error(message)

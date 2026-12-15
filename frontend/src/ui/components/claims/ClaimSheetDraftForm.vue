@@ -1,6 +1,11 @@
 <template>
-  <div class="claim-sheet-draft-form stack">
-    <label>
+  <div class="claim-sheet-draft-form stack" :data-step="step">
+    <ol v-if="step > 0" class="claim-wizard-steps" data-testid="claim-wizard-steps">
+      <li v-for="n in 3" :key="n" :class="{ on: n <= step, current: n === step }">
+        {{ t(`claim_sheet.wizard.step_${n}`) }}
+      </li>
+    </ol>
+    <label v-show="showInfo">
       {{ t('claim_sheet.form.title') }}
       <input
         v-model="form.title"
@@ -10,7 +15,7 @@
         :placeholder="t('claim_sheet.form.title_placeholder')"
       />
     </label>
-    <label>
+    <label v-show="showInfo">
       {{ t('claim_sheet.form.counterparty') }}
       <input
         v-model="form.counterpartyName"
@@ -19,7 +24,7 @@
         :placeholder="t('claim_sheet.form.counterparty_placeholder')"
       />
     </label>
-    <label>
+    <label v-show="showInfo">
       {{ t('claim_sheet.form.note') }}
       <input
         v-model="form.note"
@@ -29,12 +34,12 @@
       />
     </label>
 
-    <div class="claim-draft-summary" data-testid="claim-draft-summary">
+    <div v-show="showSummary" class="claim-draft-summary" data-testid="claim-draft-summary">
       <span class="muted">{{ t('claim_sheet.form.items_summary', { count: draftItemCount }) }}</span>
       <MoneyText :value-minor="draftTotalMinor" />
     </div>
 
-    <div class="segment-pills claim-draft-tabs" role="tablist">
+    <div v-show="showItems" class="segment-pills claim-draft-tabs" role="tablist">
       <button
         type="button"
         class="btn tab-btn"
@@ -70,7 +75,7 @@
       </button>
     </div>
 
-    <section v-show="activeSection === 'manual'" class="claim-draft-section">
+    <section v-show="showItems && activeSection === 'manual'" class="claim-draft-section">
       <ul v-if="visibleManualItems.length" class="claim-draft-item-list">
         <li v-for="item in visibleManualItems" :key="item.id">
           <button
@@ -108,7 +113,7 @@
       </button>
     </section>
 
-    <section v-show="activeSection === 'reimburse'" class="claim-draft-section">
+    <section v-show="showItems && activeSection === 'reimburse'" class="claim-draft-section">
       <div class="import-action-card">
         <div class="import-summary">
           <small class="muted">{{ t('claim_sheet.import.selected_count', { count: importedItems.length }) }}</small>
@@ -161,7 +166,7 @@
       <p v-else class="muted claim-draft-empty">{{ t('claim_sheet.form.import_hint') }}</p>
     </section>
 
-    <section v-show="activeSection === 'borrow'" class="claim-draft-section">
+    <section v-show="showItems && activeSection === 'borrow'" class="claim-draft-section">
       <div class="import-action-card">
         <div class="import-summary">
           <small class="muted">{{ t('claim_sheet.import.selected_count', { count: importedBorrowLoanItems.length }) }}</small>
@@ -213,6 +218,36 @@
       </ul>
       <p v-else class="muted claim-draft-empty">{{ t('claim_sheet.form.import_borrow_loan_hint') }}</p>
     </section>
+
+    <section v-if="step === 3" class="claim-draft-section claim-confirm" data-testid="claim-confirm">
+      <dl class="claim-confirm-meta">
+        <div><dt class="muted">{{ t('claim_sheet.form.title') }}</dt><dd>{{ form.title || '-' }}</dd></div>
+        <div><dt class="muted">{{ t('claim_sheet.form.counterparty') }}</dt><dd>{{ form.counterpartyName || '-' }}</dd></div>
+      </dl>
+      <ul class="claim-draft-item-list">
+        <li v-for="tx in importedItems" :key="`r-${tx.id}`" class="claim-confirm-row">
+          <span class="claim-draft-item-text">
+            <strong>{{ importedTxPresentation(tx).title }}</strong>
+            <small class="muted">{{ t('claim_sheet.wizard.source_reimburse') }}</small>
+          </span>
+          <MoneyText :value-minor="pendingMinorOfReimburseTx(tx)" />
+        </li>
+        <li v-for="tx in importedBorrowLoanItems" :key="`b-${tx.id}`" class="claim-confirm-row">
+          <span class="claim-draft-item-text">
+            <strong>{{ importedBorrowLoanPresentation(tx).title }}</strong>
+            <small class="muted">{{ t('claim_sheet.wizard.source_borrow') }}</small>
+          </span>
+          <MoneyText :value-minor="pendingMinorOfBorrowTx(tx)" />
+        </li>
+        <li v-for="item in confirmManualItems" :key="`m-${item.id}`" class="claim-confirm-row">
+          <span class="claim-draft-item-text">
+            <strong>{{ manualItemPresentation(item).title }}</strong>
+            <small class="muted">{{ t('claim_sheet.wizard.source_manual') }}</small>
+          </span>
+          <MoneyText :value-minor="Math.round(Number(item.amountMajor ?? 0) * 100)" />
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
@@ -237,6 +272,8 @@ const props = defineProps({
   importedBorrowLoanItems: { type: Array, default: () => [] },
   importedTotalMinor: { type: Number, default: 0 },
   importedBorrowLoanTotalMinor: { type: Number, default: 0 },
+  /** 0 = legacy single form; 1 items, 2 info, 3 confirm */
+  step: { type: Number, default: 0 },
 })
 
 defineEmits([
@@ -251,6 +288,9 @@ defineEmits([
 
 const { t } = useI18n()
 const categoryStore = useCategoryStore()
+const showInfo = computed(() => props.step === 0 || props.step === 2)
+const showItems = computed(() => props.step === 0 || props.step === 1)
+const showSummary = computed(() => props.step !== 2)
 const expandedImportId = ref('')
 const expandedBorrowId = ref('')
 
@@ -263,6 +303,8 @@ const visibleManualItems = computed(() => {
     return amount > 0 || desc || String(item.categoryId ?? '').trim()
   })
 })
+
+const confirmManualItems = computed(() => visibleManualItems.value.filter((item) => Number(item.amountMajor ?? 0) > 0))
 
 function manualItemPresentation(item) {
   return presentClaimManualFormItem(item, claimCategoryLookup.value, t)
@@ -304,6 +346,58 @@ function toggleBorrowExpand(id) {
 <style scoped>
 .claim-sheet-draft-form {
   gap: 10px;
+}
+
+.claim-wizard-steps {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+
+.claim-wizard-steps li {
+  flex: 1 1 0;
+  padding-top: 6px;
+  border-top: 3px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.claim-wizard-steps li.on {
+  border-top-color: var(--primary);
+}
+
+.claim-wizard-steps li.current {
+  color: var(--text);
+}
+
+.claim-confirm-meta {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.claim-confirm-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.claim-confirm-meta dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+}
+
+.claim-confirm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 }
 
 .claim-draft-summary {

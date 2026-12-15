@@ -15,19 +15,19 @@
       "iconURL": "https://raw.githubusercontent.com/StrawCoding/StrawMoneyBook/main/frontend/src/ui/assets/logo-icon.png",
       "tintColor": "#3A3A3C",
       "category": "finance",
-      "version": "1.7.6",
-      "versionDate": "2026-12-12T15:16:28.092Z",
-      "versionDescription": "StrawMoneyBook 1.7.6",
-      "downloadURL": "https://github.com/StrawCoding/StrawMoneyBook/releases/download/v1.7.6/StrawMoneyBook-1.7.6-unsigned.ipa",
+      "version": "1.7.7",
+      "versionDate": "2026-12-15T12:46:02.576Z",
+      "versionDescription": "StrawMoneyBook 1.7.7",
+      "downloadURL": "https://github.com/StrawCoding/StrawMoneyBook/releases/download/v1.7.7/StrawMoneyBook-1.7.7-unsigned.ipa",
       "size": 5730688,
       "minOSVersion": "15.0",
       "screenshotURLs": [],
       "versions": [
         {
-          "version": "1.7.6",
-          "date": "2026-12-12T15:16:28.092Z",
-          "localizedDescription": "StrawMoneyBook 1.7.6",
-          "downloadURL": "https://github.com/StrawCoding/StrawMoneyBook/releases/download/v1.7.6/StrawMoneyBook-1.7.6-unsigned.ipa",
+          "version": "1.7.7",
+          "date": "2026-12-15T12:46:02.576Z",
+          "localizedDescription": "StrawMoneyBook 1.7.7",
+          "downloadURL": "https://github.com/StrawCoding/StrawMoneyBook/releases/download/v1.7.7/StrawMoneyBook-1.7.7-unsigned.ipa",
           "size": 5730688,
           "minOSVersion": "15.0"
         }

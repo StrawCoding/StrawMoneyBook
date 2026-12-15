@@ -6,15 +6,9 @@
     back-to="/features"
   >
 
+    <ClaimFlowSummary active="pending" :claims="claimDashboard.claims" />
+
     <section class="habitat-flow-section summary">
-      <div class="row">
-        <span class="muted">{{ t('reimbursement.unsettled_amount') }}</span>
-        <MoneyText :value-minor="reimbursementStore.pendingTotalMinor" />
-      </div>
-      <div class="row">
-        <span class="muted">{{ t('reimbursement.settled_amount') }}</span>
-        <MoneyText :value-minor="reimbursementStore.reimbursedTotalMinor" />
-      </div>
       <div class="row">
         <span class="muted">{{ t('reimbursement.advance_available') }}</span>
         <MoneyText :value-minor="reimbursementStore.availableAdvanceTotalMinor" />
@@ -28,13 +22,24 @@
 
     <section class="habitat-flow-section">
       <div class="segment-pills tab-row">
-        <button class="btn" :class="{ primary: tab === 'pending' }" @click="tab = 'pending'">{{ t('assets_page.unreimbursed') }}</button>
-        <button class="btn" :class="{ primary: tab === 'reimbursed' }" @click="tab = 'reimbursed'">{{ t('reimbursement.already_reimbursed') }}</button>
+        <button class="btn" :class="{ primary: tab === 'pending' }" @click="switchTab('pending')">{{ t('assets_page.unreimbursed') }}</button>
+        <button class="btn" :class="{ primary: tab === 'reimbursed' }" @click="switchTab('reimbursed')">{{ t('reimbursement.already_reimbursed') }}</button>
       </div>
 
-      <div class="row export-row">
-        <small class="muted">{{ t('common.selected_of_total', { count: selectedActiveCount, total: activeList.length }) }}</small>
-        <button class="btn" @click="openActionSheet">{{ t('common.actions') }}</button>
+      <div class="row select-head" data-testid="reimbursement-select-head">
+        <small class="muted">
+          <template v-if="selectedActiveCount">
+            {{ t('reimbursement.selected_total', { count: selectedActiveCount }) }}
+            <MoneyText :value-minor="selectedTotalMinor" />
+          </template>
+          <template v-else>{{ activeList.length ? t('reimbursement.long_press_hint') : '' }}</template>
+        </small>
+        <span class="select-head-actions">
+          <button class="btn" :disabled="!activeList.length" data-testid="reimbursement-select-all" @click="toggleSelectAllActive">
+            {{ isAllActiveSelected ? t('claim_sheet.import.clear_all') : t('claim_sheet.import.select_all') }}
+          </button>
+          <button class="btn" @click="openActionSheet">{{ t('common.actions') }}</button>
+        </span>
       </div>
       <p v-if="exportedFilename" class="muted file-note">{{ t('common.file_prefix') }}{{ exportedFilename }}</p>
       <p v-if="exportedLocation" class="muted file-note">{{ t('common.location_prefix') }}{{ exportedLocation }}</p>
@@ -48,7 +53,7 @@
         >{{ t('analysis_print.share_file', '分享檔案') }}</button>
       </div>
 
-      <TransitionGroup name="motion-list" tag="ul" class="list">
+      <TransitionGroup name="motion-list" tag="ul" class="list" :class="{ 'has-action-bar': selectedActiveCount > 0 }">
         <li v-for="tx in activeList" :key="tx.id" class="entry">
           <label class="entry-select" :aria-label="t('reimbursement.select_tx', { id: tx.id })">
             <input v-model="selectedByTab[tab]" type="checkbox" :value="tx.id" />
@@ -61,9 +66,15 @@
             class="entry-body"
             role="button"
             tabindex="0"
-            @click="openTransactionAbout(tx)"
-            @keydown.enter.prevent="openTransactionAbout(tx)"
-            @keydown.space.prevent="openTransactionAbout(tx)"
+            @pointerdown="startRowPress(tx, $event)"
+            @pointerup="cancelRowPress"
+            @pointerleave="cancelRowPress"
+            @pointercancel="cancelRowPress"
+            @contextmenu.prevent="onRowContextMenu(tx)"
+            @click="onRowTap(tx)"
+            @keydown.enter.prevent="onRowTap(tx)"
+            @keydown.space.prevent="onRowTap(tx)"
+            @keydown.shift.f10.prevent="openRowMenu(tx)"
           >
             <div class="row entry-head">
               <div class="entry-category">
@@ -91,33 +102,66 @@
             </div>
           </div>
 
-          <div class="entry-actions">
-            <button
-              v-if="tab === 'pending'"
-              class="btn entry-action-btn"
-              @click.stop="openClaimAmountSheet(tx)"
-            >
-              {{ t('reimbursement.amount') }}
-            </button>
-            <button
-              v-if="tab === 'pending'"
-              class="btn entry-action-btn"
-              @click.stop="openSingleSettle(tx)"
-            >
-              {{ t('feature_list.reimbursements') }}
-            </button>
-            <button
-              v-else
-              class="btn entry-action-btn"
-              @click.stop="openReimbursementEdit(tx)"
-            >
-              {{ t('reimbursement.adjust') }}
-            </button>
-          </div>
         </li>
       </TransitionGroup>
       <p v-if="!activeList.length" class="muted list-empty-note">{{ t('reimbursement.empty_tab') }}</p>
     </section>
+
+    <nav v-if="selectedActiveCount > 0" class="select-action-bar" data-testid="reimbursement-action-bar">
+      <button
+        class="btn danger"
+        :disabled="!selectedActiveCount || settlingBatch || voidingBatch"
+        @click="markVoidSelected"
+      >
+        {{ voidingBatch ? t('reimbursement.batch_voiding') : t('reimbursement.batch_void') }}
+      </button>
+      <template v-if="tab === 'pending'">
+        <button
+          class="btn"
+          :disabled="!selectedActiveCount || settlingBatch || voidingBatch"
+          data-testid="reimbursement-bar-settle"
+          @click="openBatchSettle"
+        >
+          {{ t('reimbursement.mark_reimbursed') }}
+        </button>
+        <button
+          class="btn primary"
+          :disabled="!selectedActiveCount || settlingBatch || voidingBatch"
+          data-testid="reimbursement-bar-add-claim"
+          @click="addSelectedToClaim"
+        >
+          {{ t('reimbursement.add_to_claim') }}
+        </button>
+      </template>
+      <button
+        v-else
+        class="btn primary"
+        :disabled="selectedActiveCount !== 1 || settlingBatch || voidingBatch"
+        @click="actionOpenSelectedAdjustment"
+      >
+        {{ t('reimbursement.adjust') }}
+      </button>
+    </nav>
+
+    <teleport to="body">
+      <transition name="overlay-fade">
+        <section v-if="rowMenuTx" class="sheet-mask" @click.self="closeRowMenu">
+          <article class="sheet card action-sheet app-bottom-sheet" data-testid="reimbursement-row-menu">
+            <header class="row">
+              <h3>{{ rowMenuTx.category_name || noteTextOfTx(rowMenuTx) || t('common.unnamed_category') }}</h3>
+              <button class="btn" @click="closeRowMenu">{{ t('common.close') }}</button>
+            </header>
+            <div class="stack action-list app-bottom-sheet-body">
+              <template v-if="tab === 'pending'">
+                <button class="btn action-btn primary" @click="rowMenuSettle">{{ t('reimbursement.mark_reimbursed') }}</button>
+                <button class="btn action-btn" @click="rowMenuAmount">{{ t('reimbursement.set_amount') }}</button>
+              </template>
+              <button v-else class="btn action-btn" @click="rowMenuAdjust">{{ t('reimbursement.adjust') }}</button>
+            </div>
+          </article>
+        </section>
+      </transition>
+    </teleport>
 
     <teleport to="body">
       <transition name="overlay-fade">
@@ -320,6 +364,7 @@ import { Capacitor } from '@capacitor/core'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import InputBottomSheet from '@/ui/components/common/InputBottomSheet.vue'
 import MoneyText from '@/ui/components/common/MoneyText.vue'
+import ClaimFlowSummary from '@/ui/components/claims/ClaimFlowSummary.vue'
 import CustomSelect from '@/ui/components/common/CustomSelect.vue'
 import { useReimbursementStore } from '@/ui/stores/reimbursement.store'
 import { useUiStore } from '@/ui/stores/ui.store'
@@ -327,6 +372,8 @@ import { useTransactionStore } from '@/ui/stores/transaction.store'
 import { useAccountStore } from '@/ui/stores/account.store'
 import { useCategoryStore } from '@/ui/stores/category.store'
 import { useLedgerStore } from '@/ui/stores/ledger.store'
+import { saveClaimSheetDraftSession } from '@/ui/views/claims/claim-sheet-import-draft-session'
+import { loadReimbursementDashboard } from '@/core/services/reimbursement.service'
 import { isFreeTier } from '@/core/services/membership.service'
 import { useI18n, resolveIntlLocale } from '@/ui/services/i18n.service'
 import { confirmAction } from '@/ui/services/native-ui.service'
@@ -393,6 +440,12 @@ const selectedByTab = reactive({
   reimbursed: [],
 })
 
+const rowMenuTx = ref(null)
+const claimDashboard = ref({ claims: [] })
+const ROW_LONG_PRESS_MS = 450
+let rowPressTimer = null
+let rowLongPressed = false
+
 const activeList = computed(() => {
   return tab.value === 'pending' ? reimbursementStore.pendingItems : reimbursementStore.reimbursedItems
 })
@@ -406,6 +459,9 @@ const isAllActiveSelected = computed(() => {
 const selectedActiveItems = computed(() => {
   if (!selectedActiveSet.value.size) return []
   return activeList.value.filter((tx) => selectedActiveSet.value.has(String(tx.id)))
+})
+const selectedTotalMinor = computed(() => {
+  return selectedActiveItems.value.reduce((total, tx) => total + claimableMinorOfTx(tx), 0)
 })
 const batchSettleItems = computed(() => {
   if (tab.value !== 'pending') return []
@@ -480,7 +536,17 @@ const copyLedgerOptions = computed(() => {
   return (ledgerStore.ledgers ?? []).filter((item) => item.id !== ledgerStore.activeLedgerId)
 })
 
+async function reloadClaimDashboard() {
+  if (!ledgerStore.activeLedgerId) return
+  try {
+    claimDashboard.value = await loadReimbursementDashboard(ledgerStore.activeLedgerId)
+  } catch {
+    claimDashboard.value = { claims: [] }
+  }
+}
+
 onMounted(() => {
+  void reloadClaimDashboard()
   Promise.all([
     reimbursementStore.load(),
     categoryStore.load(),
@@ -560,6 +626,92 @@ function advanceCategoryIcon(advance) {
 
 function hasAdvanceOffset(tx) {
   return Math.max(0, Math.round(Number(tx?.advance_used_minor ?? 0))) > 0
+}
+
+function switchTab(next) {
+  tab.value = next
+}
+
+let rowLongPressResetTimer = null
+
+// The flag only needs to swallow the click that follows a long press / context menu;
+// reset it shortly after so keyboard activation is never swallowed later.
+function markRowLongPressed() {
+  rowLongPressed = true
+  if (rowLongPressResetTimer) clearTimeout(rowLongPressResetTimer)
+  rowLongPressResetTimer = setTimeout(() => {
+    rowLongPressed = false
+    rowLongPressResetTimer = null
+  }, 700)
+}
+
+function startRowPress(tx, event) {
+  cancelRowPress()
+  rowLongPressed = false
+  if (event?.button > 0) return
+  rowPressTimer = setTimeout(() => {
+    rowPressTimer = null
+    markRowLongPressed()
+    openRowMenu(tx)
+  }, ROW_LONG_PRESS_MS)
+}
+
+function cancelRowPress() {
+  if (rowPressTimer) {
+    clearTimeout(rowPressTimer)
+    rowPressTimer = null
+  }
+}
+
+function onRowContextMenu(tx) {
+  cancelRowPress()
+  markRowLongPressed()
+  openRowMenu(tx)
+}
+
+function onRowTap(tx) {
+  if (rowLongPressed) {
+    rowLongPressed = false
+    return
+  }
+  openTransactionAbout(tx)
+}
+
+function openRowMenu(tx) {
+  rowMenuTx.value = tx
+}
+
+function closeRowMenu() {
+  rowMenuTx.value = null
+}
+
+function rowMenuSettle() {
+  const tx = rowMenuTx.value
+  closeRowMenu()
+  if (tx) openSingleSettle(tx)
+}
+
+function rowMenuAmount() {
+  const tx = rowMenuTx.value
+  closeRowMenu()
+  if (tx) openClaimAmountSheet(tx)
+}
+
+function rowMenuAdjust() {
+  const tx = rowMenuTx.value
+  closeRowMenu()
+  if (tx) openReimbursementEdit(tx)
+}
+
+function addSelectedToClaim() {
+  if (tab.value !== 'pending') return
+  const ids = selectedActiveItems.value.map((tx) => String(tx.id))
+  if (!ids.length) {
+    uiStore.pushToast(t('reimbursement.pick_batch'), 'error')
+    return
+  }
+  saveClaimSheetDraftSession({ importTxIds: ids })
+  void router.push({ name: 'claim-sheets', query: { create: '1' } })
 }
 
 function openActionSheet() {
@@ -1047,7 +1199,7 @@ async function confirmBatchSettle() {
       }
     }
 
-    await Promise.all([reimbursementStore.load(), transactionStore.loadRecent(), accountStore.load()])
+    await Promise.all([reimbursementStore.load(), transactionStore.loadRecent(), accountStore.load(), reloadClaimDashboard()])
     pruneSelectedIds()
     closeSettle()
 
@@ -1079,7 +1231,7 @@ async function markVoidSelected() {
   voidingBatch.value = true
   try {
     const result = await transactionStore.deleteTransactionsBatch(targets.map((tx) => tx.id))
-    await reimbursementStore.load()
+    await Promise.all([reimbursementStore.load(), reloadClaimDashboard()])
     pruneSelectedIds()
 
     const failedCount = Number(result?.failed?.length ?? 0)
@@ -1105,7 +1257,17 @@ watch(tab, () => {
   closeActionSheet()
 })
 
+watch(() => ledgerStore.activeLedgerId, () => {
+  claimDashboard.value = { claims: [] }
+  void reloadClaimDashboard()
+})
+
 function onRequestCloseOverlay(event) {
+  if (rowMenuTx.value) {
+    closeRowMenu()
+    event.preventDefault()
+    return
+  }
   if (isClaimAmountOpen.value) {
     closeClaimAmountSheet()
     event.preventDefault()
@@ -1174,7 +1336,7 @@ h2 {
 }
 .entry {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr);
   gap: 8px;
   align-items: center
 }
@@ -1436,5 +1598,45 @@ h2 {
   gap: 6px;
   font-size: 13px;
   color: var(--muted)
+}
+
+.select-head {
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.select-head-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.entry-body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.list.has-action-bar {
+  padding-bottom: 84px;
+}
+
+.select-action-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--bottom-nav-height, 64px) + var(--safe-area-bottom, 0px) + 8px);
+  z-index: 40;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.select-action-bar .btn {
+  flex: 1 1 0;
+  min-width: 0;
 }
 </style>

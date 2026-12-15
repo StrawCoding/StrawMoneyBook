@@ -1,6 +1,6 @@
 <template>
   <article class="habitat-flow-section budget-category-table" data-testid="budget-category-table">
-    <header class="row">
+    <header v-if="mode !== 'scoped'" class="row">
       <h3>{{ t('budgeting.display.category_table') }}</h3>
       <span class="badge">{{ t('budgeting.items_count', { count: budgetStore.items.length }) }}</span>
     </header>
@@ -12,19 +12,20 @@
       </button>
     </div>
 
-    <div v-else class="grouped-list">
+    <div v-else class="grouped-list" :data-mode="mode">
       <section
-        v-for="section in budgetStore.groupedBudgetSections"
-        :key="section.type === 'container' ? section.container.id : 'unassigned'"
+        v-for="section in visibleSections"
+        :key="sectionKey(section)"
         class="budget-section"
       >
-        <button
+        <component
+          :is="mode === 'scoped' ? 'div' : 'button'"
           v-if="section.type === 'container'"
-          type="button"
+          :type="mode === 'scoped' ? undefined : 'button'"
           class="container-row"
-          :class="{ 'month-over': section.container.isOver || section.container.isPeriodOver }"
+          :class="{ 'month-over': section.container.isOver || section.container.isPeriodOver, 'container-row-static': mode === 'scoped' }"
           :data-testid="`budget-category-container-${section.container.id}`"
-          @click="$emit('select-container', section.container)"
+          @click="mode === 'pools' && $emit('select-pool', section.container.id)"
         >
           <span class="row-icon-wrap">
             <font-awesome-icon :icon="containerIcon" class="row-icon" />
@@ -33,6 +34,7 @@
             <div class="row-title">
               <strong>{{ section.container.name }}</strong>
               <span class="pool-period-chip">{{ containerPeriodLabel(section.container) }}</span>
+              <span v-if="mode === 'pools'" class="pool-count muted">{{ t('budgeting.items_count', { count: section.items.length }) }}</span>
             </div>
             <BudgetProgressBar
               class="row-progress"
@@ -57,10 +59,39 @@
               </div>
             </div>
           </div>
-        </button>
-        <h4 v-else class="unassigned-title">{{ t('budgeting.container.unassigned_title') }}</h4>
+          <font-awesome-icon v-if="mode === 'pools'" icon="fa-solid fa-chevron-right" class="row-chevron" />
+        </component>
 
-        <ul class="list">
+        <button
+          v-else-if="mode === 'pools'"
+          type="button"
+          class="container-row"
+          data-testid="budget-category-container-unassigned"
+          @click="$emit('select-pool', 'unassigned')"
+        >
+          <span class="row-icon-wrap">
+            <font-awesome-icon :icon="containerIcon" class="row-icon" />
+          </span>
+          <div class="row-main">
+            <div class="row-title">
+              <strong>{{ t('budgeting.container.unassigned_title') }}</strong>
+              <span class="pool-count muted">{{ t('budgeting.items_count', { count: section.items.length }) }}</span>
+            </div>
+            <div class="amount-grid">
+              <div class="stat-cell">
+                <span class="muted">{{ t('budgeting.budget_total') }}</span>
+                <MoneyText :value-minor="unassignedBudgetMinor(section.items)" />
+              </div>
+              <div class="stat-cell">
+                <span class="muted">{{ t('budgeting.used') }}</span>
+                <MoneyText :value-minor="unassignedSpentMinor(section.items)" />
+              </div>
+            </div>
+          </div>
+          <font-awesome-icon icon="fa-solid fa-chevron-right" class="row-chevron" />
+        </button>
+
+        <ul v-if="mode !== 'pools'" class="list">
           <li v-for="item in section.items" :key="item.id">
             <button
               type="button"
@@ -129,13 +160,41 @@ import {
 } from '@/core/services/budget.service'
 import { defaultCategoryExpenseIcon, normalizeFaIcon } from '@/ui/utils/fa-icon-options'
 
-defineEmits(['select-item', 'select-container', 'go-settings'])
+const props = defineProps({
+  /** Container id, or 'unassigned', to show only that pool's child items (pool detail page). */
+  scopeId: { type: String, default: '' },
+})
+
+defineEmits(['select-item', 'select-pool', 'go-settings'])
 
 const budgetStore = useBudgetStore()
 const categoryStore = useCategoryStore()
 const { t } = useI18n()
 
 const containerIcon = 'fa-solid fa-vault'
+// pools: overview listing pools (only when pools exist); flat: no pools, list items directly;
+// scoped: one pool's child items.
+const mode = computed(() => {
+  if (props.scopeId) return 'scoped'
+  return budgetStore.containers.length > 0 ? 'pools' : 'flat'
+})
+const visibleSections = computed(() => {
+  const sections = budgetStore.groupedBudgetSections
+  if (mode.value !== 'scoped') return sections
+  return sections.filter((section) => sectionKey(section) === props.scopeId)
+})
+
+function sectionKey(section) {
+  return section.type === 'container' ? section.container.id : 'unassigned'
+}
+
+function unassignedSpentMinor(items) {
+  return items.reduce((sum, item) => sum + Number(itemSpentMinorForItem(item) ?? 0), 0)
+}
+
+function unassignedBudgetMinor(items) {
+  return items.reduce((sum, item) => sum + Number(itemBudgetMinor(item) ?? 0), 0)
+}
 const hasRows = computed(() => (
   budgetStore.items.length > 0 || budgetStore.containers.length > 0
 ))
@@ -307,6 +366,18 @@ h4 {
 }
 .remain-over {
   color: var(--danger, #d14343);
+}
+.row-chevron {
+  align-self: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.pool-count {
+  font-size: 12px;
+  margin-left: auto;
+}
+.container-row-static {
+  cursor: default;
 }
 .unassigned-title {
   font-size: 14px;

@@ -115,8 +115,8 @@ try {
       hasRoot: Boolean(root),
       create: Boolean(document.querySelector('[data-testid=claim-create-open]')),
       title: document.querySelector('.habitat-page-title')?.textContent?.trim() ?? '',
-      tabActive: document.querySelector('.tab-btn.active')?.textContent?.trim() ?? '',
-      summaryCount: document.querySelector('.summary-item strong')?.textContent?.trim() ?? '',
+      tabActive: document.querySelector('.claim-flow-stage.on')?.textContent?.trim() ?? '',
+      summaryCount: document.querySelector('[data-testid=claim-flow-claiming] strong')?.textContent?.trim() ?? '',
       itemCount: items.length,
       itemHeights: items.map((el) => el.getBoundingClientRect().height),
       itemOpacity: items.map((el) => getComputedStyle(el).opacity),
@@ -129,12 +129,16 @@ try {
 
   await runPlaywrightCli(['click', '[data-testid=claim-create-open]'])
   await delay(600)
-  await runPlaywrightCli(['fill', '[data-testid=claim-create-title]', '驗收請款單'])
   await runPlaywrightCli(['click', '[data-testid=claim-draft-add-manual]'])
   await delay(400)
   await runPlaywrightCli(['fill', '[data-testid=claim-manual-amount]', '150'])
   await runPlaywrightCli(['click', '[data-testid=claim-manual-save]'])
   await delay(500)
+  await runPlaywrightCli(['click', '[data-testid=claim-wizard-next]'])
+  await delay(300)
+  await runPlaywrightCli(['fill', '[data-testid=claim-create-title]', '驗收請款單'])
+  await runPlaywrightCli(['click', '[data-testid=claim-wizard-next]'])
+  await delay(300)
 
   const beforeSubmit = await evalPage(`() => ({
     submitDisabled: document.querySelector('[data-testid=claim-create-submit]')?.disabled ?? true,
@@ -162,8 +166,8 @@ try {
       pageTitle: document.querySelector('.habitat-page-title')?.textContent?.trim() ?? '',
       sheetOpen: Boolean(document.querySelector('[data-testid=claim-create-title]')),
       toasts: [...document.querySelectorAll('.toast')].map((n) => n.textContent?.trim()).filter(Boolean),
-      tabActive: document.querySelector('.tab-btn.active')?.textContent?.trim() ?? '',
-      summaryCount: document.querySelector('.summary-item strong')?.textContent?.trim() ?? '',
+      tabActive: document.querySelector('.claim-flow-stage.on')?.textContent?.trim() ?? '',
+      summaryCount: document.querySelector('[data-testid=claim-flow-claiming] strong')?.textContent?.trim() ?? '',
       itemCount: items.length,
       itemText: items[0]?.innerText?.slice(0, 120) ?? '',
       itemHeight: items[0]?.getBoundingClientRect().height ?? 0,

@@ -37,57 +37,66 @@
           :month="budgetStore.monthKey"
           @update:month="pickMonth"
         />
-        <div v-else class="row period-nav habitat-segmented-nav">
-          <button type="button" class="btn" data-testid="budget-display-period-previous" @click="goBudgetPreviousPeriod">
-            {{ t('budgeting.period.previous') }}
-          </button>
-          <button type="button" class="btn" data-testid="budget-display-period-current" @click="goBudgetCurrentPeriod">
-            {{ t('budgeting.period.current') }}
-          </button>
-          <button type="button" class="btn" data-testid="budget-display-period-next" @click="goBudgetNextPeriod">
-            {{ t('budgeting.period.next') }}
-          </button>
-        </div>
       </header>
+      <div v-if="isPayCycleMode" class="period-nav habitat-segmented-nav period-nav-row" data-testid="budget-display-period-nav">
+        <button type="button" class="btn" data-testid="budget-display-period-previous" @click="goBudgetPreviousPeriod">
+          {{ t('budgeting.period.previous') }}
+        </button>
+        <button type="button" class="btn" data-testid="budget-display-period-current" @click="goBudgetCurrentPeriod">
+          {{ t('budgeting.period.current') }}
+        </button>
+        <button type="button" class="btn" data-testid="budget-display-period-next" @click="goBudgetNextPeriod">
+          {{ t('budgeting.period.next') }}
+        </button>
+      </div>
 
       <PeriodContentTransition
         :content-key="budgetPeriodContentKey"
         :direction="periodShiftDirection"
         class="budget-period-body"
       >
-      <div class="stack stat" :class="{ 'month-over': budgetStore.isMonthOver }">
-        <BudgetProgressBar
-          :ratio="monthUsedRatio"
-          :over="budgetStore.isMonthOver"
-          :percent-label="monthUsedPercentLabel"
-          :subtitle="t('budgeting.used')"
-          :aria-label="budgetPeriodTitle"
-        />
-        <div class="stat-grid">
-          <div class="stat-cell">
-            <span class="muted">{{ t('budgeting.budget_total') }}</span>
-            <MoneyText :value-minor="budgetStore.totalBudgetMinor" />
+      <div class="stack stat" :class="{ 'month-over': budgetStore.isMonthOver }" data-testid="budget-display-summary">
+        <div class="budget-hero">
+          <div
+            class="budget-ring"
+            :class="{ over: budgetStore.isMonthOver }"
+            role="progressbar"
+            :aria-valuenow="Math.min(100, Math.round(monthUsedRatio * 100))"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-label="budgetPeriodTitle"
+            :style="{ '--ring': `${Math.min(100, Math.round(monthUsedRatio * 100))}%` }"
+          >
+            <span>{{ monthUsedPercentLabel }}</span>
           </div>
-          <div class="stat-cell">
-            <span class="muted">{{ t('budgeting.used') }}</span>
-            <MoneyText :value-minor="budgetStore.totalSpentMinor" />
-          </div>
-          <div class="stat-cell" :class="{ 'remain-over': budgetStore.isMonthOver }">
+          <div class="budget-hero-text" :class="{ 'remain-over': budgetStore.isMonthOver }">
             <span class="muted">{{ t('budgeting.remaining') }}</span>
             <MoneyText :value-minor="budgetStore.remainMinor" />
-          </div>
-          <div class="stat-cell">
-            <span class="muted">{{ t('budgeting.reserved') }}</span>
-            <MoneyText :value-minor="budgetStore.reservedMinor" />
+            <small class="muted">
+              {{ t('budgeting.budget_total') }} <MoneyText :value-minor="budgetStore.totalBudgetMinor" />
+              · {{ t('budgeting.used') }} <MoneyText :value-minor="budgetStore.totalSpentMinor" />
+            </small>
           </div>
         </div>
-        <p v-if="todayStats" class="muted today-copy">
-          {{ t('budgeting.display.today_allowance') }}
+        <p v-if="todayStats" class="today-copy today-allowance">
+          <span class="muted">{{ t('budgeting.display.today_allowance') }}</span>
           <MoneyText :value-minor="todayStats.diffMinor" />
+        </p>
+        <p v-if="budgetStore.reservedMinor > 0" class="muted reserved-note">
+          {{ t('budgeting.display.reserved_note') }} <MoneyText :value-minor="budgetStore.reservedMinor" />
         </p>
       </div>
 
       <div class="row view-toggle" role="group" :aria-label="t('budgeting.display.view_toggle')">
+        <button
+          type="button"
+          class="btn"
+          :class="{ primary: viewMode === 'category' }"
+          data-testid="budget-display-view-category"
+          @click="viewMode = 'category'"
+        >
+          {{ t('budgeting.display.seg_category') }}
+        </button>
         <button
           type="button"
           class="btn"
@@ -120,11 +129,11 @@
         @next-month="shiftCalendarMonth(1)"
         @select-day="openDayDetail"
       />
-      <BudgetDailyStatsTable v-else />
+      <BudgetDailyStatsTable v-else-if="viewMode === 'list'" />
       </PeriodContentTransition>
     </article>
 
-    <article v-if="selectedDayStats" class="card panel" data-testid="budget-day-detail">
+    <article v-if="selectedDayStats && viewMode !== 'category'" class="card panel" data-testid="budget-day-detail">
       <header class="row">
         <h3>{{ t('budgeting.display.day_detail', { date: selectedDateKey }) }}</h3>
         <button type="button" class="btn" @click="closeDayDetail">{{ t('budgeting.sheet.close') }}</button>
@@ -185,8 +194,9 @@
     </article>
 
     <BudgetCategoryTable
+      v-if="viewMode === 'category'"
       @select-item="openItemDetail"
-      @select-container="openContainerDetail"
+      @select-pool="openPool"
       @go-settings="goSettings()"
     />
 
@@ -224,35 +234,6 @@
         </button>
       </template>
     </InputBottomSheet>
-
-    <InputBottomSheet
-      :open="isContainerDetailOpen"
-      :title="detailContainer ? detailContainer.name : t('budgeting.container.title')"
-      :body-class="'stack detail-sheet-body'"
-      :show-footer="true"
-      :close-text="t('budgeting.sheet.close')"
-      @close="closeContainerDetail"
-    >
-      <template v-if="detailContainer">
-        <div class="detail-row-grid">
-          <div class="detail-block">
-            <small class="muted">{{ t('budgeting.budget_total') }}</small>
-            <strong>{{ formatMajor(detailContainer.periodBudgetMinor ?? detailContainer.amount_minor) }}</strong>
-          </div>
-          <div class="detail-block">
-            <small class="muted">{{ t('budgeting.used') }}</small>
-            <strong>{{ formatMajor(detailContainer.periodSpentMinor ?? 0) }}</strong>
-          </div>
-          <div class="detail-block">
-            <small class="muted">{{ t('budgeting.remaining') }}</small>
-            <strong>{{ formatMajor(detailContainer.periodRemainMinor ?? 0) }}</strong>
-          </div>
-        </div>
-      </template>
-      <template #footer>
-        <button class="btn primary" @click="editDetailContainer">{{ t('budgeting.edit') }}</button>
-      </template>
-    </InputBottomSheet>
   </HabitatPageShell>
 </template>
 
@@ -265,7 +246,6 @@ import { RouterLink, useRouter } from 'vue-router'
 import MoneyText from '@/ui/components/common/MoneyText.vue'
 import HomeRangePicker from '@/ui/components/common/HomeRangePicker.vue'
 import InputBottomSheet from '@/ui/components/common/InputBottomSheet.vue'
-import BudgetProgressBar from '@/ui/components/budget/BudgetProgressBar.vue'
 import BudgetMonthCalendar from '@/ui/components/budget/BudgetMonthCalendar.vue'
 import BudgetDailyStatsTable from '@/ui/components/budget/BudgetDailyStatsTable.vue'
 import BudgetCategoryTable from '@/ui/components/budget/BudgetCategoryTable.vue'
@@ -302,14 +282,12 @@ const {
   markPeriodShiftNeutral: markDayShiftNeutral,
 } = usePeriodShiftDirection()
 
-const viewMode = ref('calendar')
+const viewMode = ref('category')
 const calendarMonthKey = ref('')
 const selectedDateKey = ref('')
 const monthTransactions = ref([])
 const detailItem = ref(null)
 const isItemDetailOpen = ref(false)
-const detailContainer = ref(null)
-const isContainerDetailOpen = ref(false)
 
 const isPayCycleMode = computed(() => String(ledgerStore.activeLedger?.budget_period_mode ?? '') === 'pay_cycle')
 const budgetPeriodTitle = computed(() => (
@@ -533,24 +511,10 @@ function editDetailItem() {
   goSettings({ focus: 'item', id: itemId })
 }
 
-function openContainerDetail(container) {
-  detailContainer.value = container
-  isContainerDetailOpen.value = true
-}
-
-function closeContainerDetail() {
-  isContainerDetailOpen.value = false
-  detailContainer.value = null
-}
-
-function editDetailContainer() {
-  const containerId = String(detailContainer.value?.id ?? '').trim()
-  closeContainerDetail()
-  if (!containerId) {
-    goSettings()
-    return
-  }
-  goSettings({ focus: 'container', id: containerId })
+function openPool(poolId) {
+  const id = String(poolId ?? '').trim()
+  if (!id) return
+  void router.push({ name: 'budget-pool', params: { id } })
 }
 
 function dateKeyFromIso(iso) {
@@ -614,16 +578,86 @@ h2, h3 {
   margin: 4px 0 0;
   font-size: 12px;
 }
-.period-nav {
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+.period-nav-row {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  margin: 10px 0 4px;
+}
+.period-nav-row .btn {
+  flex: 1 1 0;
+  white-space: nowrap;
 }
 .budget-period-body,
 .budget-day-body {
   display: grid;
   gap: 12px;
 }
+.budget-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.budget-ring {
+  --ring: 0%;
+  flex: 0 0 auto;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--primary) var(--ring), color-mix(in srgb, var(--border) 80%, transparent) 0);
+}
+
+.budget-ring.over {
+  background: conic-gradient(var(--danger, #f87171) 100%, transparent 0);
+}
+
+.budget-ring span {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.budget-hero-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.budget-hero-text small {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.today-allowance {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-weight: 650;
+}
+
+.reserved-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.view-toggle .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .view-toggle {
   margin: 12px 0 8px;
   gap: 8px;
