@@ -67,6 +67,7 @@ import {
   updateReimbursement,
   updateReimbursementAdvanceUsedMinor,
   updateReimbursementStatus,
+  reopenReimbursementAfterPaidEdit,
 } from '@/core/repositories/reimbursement.repo'
 import { assertCanCreateReimbursement, isFreeTier } from '@/core/services/membership.service'
 import { isReimbursementImportClaimItem } from '@/core/utils/claim-sheet-draft-sync'
@@ -591,6 +592,9 @@ export async function updateReimbursementDraft(ledgerId, reimbursementId, payloa
         throw new Error('請款淨額不可低於已入帳金額')
       }
       await rebuildClaimSettlementsAfterItemReplace(ledgerId, normalizedReimbursementId)
+      if (String(updated?.status ?? '') === 'paid' && claimRemainingMinor(updated) > 0) {
+        await reopenReimbursementAfterPaidEdit(ledgerId, normalizedReimbursementId)
+      }
     }
     const finalized = hadGhostPaidState && String(updated?.status ?? 'draft') !== 'draft'
       ? await updateReimbursementStatus(ledgerId, normalizedReimbursementId, 'draft')

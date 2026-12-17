@@ -843,6 +843,24 @@ export async function findTransactionByIdempotencyKey(ledgerId, idempotencyKey) 
   return firstRow(result)
 }
 
+// Reopen a fully paid claim after an edit made it owe money again (remaining > 0).
+// Payments stay; only the terminal paid marker is cleared so the claim is partially paid.
+export async function reopenReimbursementAfterPaidEdit(ledgerId, reimbursementId) {
+  assertLedgerId(ledgerId)
+  const now = nowIso()
+  await run(
+    `UPDATE reimbursements
+     SET status = 'approved',
+         paid_at = NULL,
+         paid_tx_id = NULL,
+         updated_at = ?
+     WHERE ledger_id = ?
+       AND id = ?;`,
+    [now, ledgerId, reimbursementId],
+  )
+  return getReimbursementById(ledgerId, reimbursementId)
+}
+
 export async function addReimbursementPaidMinor(ledgerId, reimbursementId, amountMinor) {
   assertLedgerId(ledgerId)
   const now = nowIso()

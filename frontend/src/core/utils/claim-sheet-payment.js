@@ -84,15 +84,12 @@ export function claimRecordedPaymentMinor(claim, payments = null) {
 }
 
 /** Editable until fully paid or rejected; partial payments (collecting) may edit without undoing ledger entries. */
-export function isClaimDraftEditable(claim, options = {}) {
+export function isClaimDraftEditable(claim) {
   if (!claim) return false
-  const payments = options.payments ?? null
-  const recordedMinor = claimRecordedPaymentMinor(claim, payments)
   const status = String(claim?.status ?? 'draft').trim()
   if (status === 'rejected') return false
-  if (status === 'paid') {
-    return recordedMinor <= 0
-  }
-  if (isClaimFullyPaid(claim)) return false
-  return UNPAID_EDITABLE_STATUSES.has(status)
+  // Fully paid (入賬) sheets stay editable; the save path keeps posted payments,
+  // rebuilds their allocation against the new items, and reopens the claim if it owes again.
+  if (status === 'paid') return true
+  return UNPAID_EDITABLE_STATUSES.has(status) || isClaimFullyPaid(claim)
 }
